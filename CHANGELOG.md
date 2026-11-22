@@ -6,6 +6,10 @@ Jupytext ChangeLog
 
 See [changelog fragments](changelog.d/) for additional unreleased changes.
 
+**Fixed**
+- Preserve existing files when notebook serialization fails
+  ([#1713](https://github.com/jupytext/jupytext/issues/1713), [#1714](https://github.com/jupytext/jupytext/pull/1714)).
+
 
 1.19.7 (2026-11-21)
 -------------------
