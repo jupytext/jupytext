@@ -199,7 +199,11 @@ def set_main_and_cell_language(metadata, cells, ext, custom_cell_magics):
 
 
 def cell_language(source, default_language, custom_cell_magics):
-    """Return cell language and language options, if any"""
+    """Return cell language and language options, if any.
+
+    A magic named after the default language, like %%python in a Python notebook,
+    is not a change of language. It stays in the cell source, because cells in
+    the main language are read back without a magic."""
     if source:
         line = source[0]
         if default_language == "go" and _GO_DOUBLE_PERCENT_COMMAND.match(line):
@@ -207,7 +211,7 @@ def cell_language(source, default_language, custom_cell_magics):
         if default_language == "csharp":
             if line.startswith("#!"):
                 lang = line[2:].strip()
-                if lang in _JUPYTER_LANGUAGES:
+                if lang in _JUPYTER_LANGUAGES and not same_language(lang, default_language):
                     source.pop(0)
                     return lang, ""
         elif line.startswith("%%"):
@@ -217,6 +221,9 @@ def cell_language(source, default_language, custom_cell_magics):
             else:
                 lang = magic
                 magic_args = ""
+
+            if default_language and same_language(lang, default_language):
+                return None, None
 
             if lang in _JUPYTER_LANGUAGES or lang in custom_cell_magics:
                 source.pop(0)

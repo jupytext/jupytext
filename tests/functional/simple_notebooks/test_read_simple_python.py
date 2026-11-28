@@ -1210,3 +1210,16 @@ def test_magic_in_other_language_cell_keeps_custom_light_cell_boundaries(cell_ma
     script = jupytext.writes(nb, "py:light")
     restored = jupytext.reads(script, "py:light")
     assert [cell.source for cell in restored.cells] == ["%%bash\n# %pwd\necho done"]
+
+
+@pytest.mark.parametrize("fmt", ["py:light", "py:percent", "md", "Rmd"])
+def test_cell_magic_named_after_the_notebook_language_round_trips(fmt):
+    """%%python runs the cell in a subprocess, so it must not be dropped in a Python notebook"""
+    source = "%%python\nimport os\nprint(os.getpid())"
+    nb = new_notebook(
+        cells=[new_code_cell(source)],
+        metadata={"kernelspec": {"name": "python3", "language": "python", "display_name": "Python 3"}},
+    )
+    restored = jupytext.reads(jupytext.writes(nb, fmt), fmt)
+    assert [cell.source for cell in restored.cells] == [source]
+    assert restored.cells[0].metadata == {}
