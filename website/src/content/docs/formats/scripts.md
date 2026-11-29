@@ -47,6 +47,19 @@ class A():
         return 2
 ```
 
+When sharing a script between Jupytext and an editor, add a plain `# %%`
+before the first line of code after a Markdown cell. Jupytext uses the marker
+to end the Markdown cell. Even an uncommented line such as `print(...)`
+remains part of the Markdown cell if the next marker is missing.
+
+```python
+# %% [markdown]
+# Print the result below.
+
+# %%
+print(2 + 2)
+```
+
 In the case of Python scripts, Markdown cells do accept multiline comments:
 ```python
 # %% [markdown]
