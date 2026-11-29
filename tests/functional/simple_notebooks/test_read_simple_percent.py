@@ -13,6 +13,22 @@ import jupytext
 from jupytext.compare import compare, compare_notebooks, notebook_model
 
 
+@pytest.mark.parametrize("separator", ["\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"])
+@pytest.mark.parametrize("fmt", ["py:percent", "py:light", "md"])
+def test_non_newline_characters_are_preserved(separator, fmt):
+    code = f'value = "a{separator}b"\nprint(len(value))'
+    markdown = f"before{separator}after"
+    notebook = new_notebook(cells=[new_code_cell(code), new_markdown_cell(markdown)])
+
+    script = jupytext.writes(notebook, fmt)
+    assert code in script
+    if fmt.startswith("py:"):
+        compile(script, "notebook.py", "exec")
+    restored = jupytext.reads(script, fmt)
+
+    assert [cell.source for cell in restored.cells] == [code, markdown]
+
+
 def test_read_simple_file(
     script="""# ---
 # title: Simple file
