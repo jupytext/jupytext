@@ -24,16 +24,16 @@ from .languages import (
 from .magics import comment_magic, escape_code_start, need_explicit_marker
 from .metadata_filter import filter_metadata
 from .pep8 import pep8_lines_between_cells
+from .stringparser import split_source_lines
 
 
 def cell_source(cell):
     """Return the source of the current cell, as an array of lines"""
     source = cell.source
-    if source == "":
-        return [""]
-    if source.endswith("\n"):
-        return source.splitlines() + [""]
-    return source.splitlines()
+    lines = split_source_lines(source)
+    if not source or source.endswith("\n"):
+        lines.append("")
+    return lines
 
 
 def three_backticks_or_more(lines):
