@@ -44,6 +44,9 @@ from .pandoc import is_pandoc_available, pandoc_version
 from .stringparser import StringParser
 from .version import __version__
 
+_FRONT_MATTER_END = re.compile(r"(?<=[\r\n])(?:---|\.\.\.)(?=[ \t\r\n]|\Z)")
+_MYST_FENCE = re.compile(r"(?<=[\r\n])(?: {1,3}-{3,}|-{4,})[ \t]*(?=[\r\n]|\Z)")
+
 
 class JupytextFormatError(ValueError):
     """Error in the specification of the format for the text notebook"""
@@ -269,9 +272,55 @@ def get_format_implementation(ext, format_name=None):
     raise JupytextFormatError(f"No format associated to extension '{ext}'")
 
 
-def read_metadata(text, ext):
+def _metadata_from_markdown_header(header, ext, *, validate=False):
+    metadata, _, _, _ = header_to_metadata_and_cell(header.splitlines() + ["---"], "", "", ext)
+    if metadata:
+        if validate:
+            # The raw part of a plain Markdown header can contain application-specific YAML tags.
+            yaml.compose(header, Loader=yaml.SafeLoader)
+        return metadata
+    data = yaml.safe_load(header)
+    if (
+        isinstance(data, dict)
+        and data.get("jupytext", {}).get("text_representation", {}).get("format_name") == MYST_FORMAT_NAME
+    ):
+        return data
+    return {}
+
+
+def _markdown_metadata(text, ext, format_name):
+    end = _FRONT_MATTER_END.search(text)
+    # MyST also accepts longer or indented fences, which may be part of a plain Markdown YAML value.
+    fence = _MYST_FENCE.search(text, 0, end.start() if end else len(text))
+    if fence:
+        if end:
+            # A complete YAML header takes precedence over a MyST guess based on the body.
+            try:
+                return _metadata_from_markdown_header(text[: end.start()], ext, validate=True)
+            except yaml.YAMLError:
+                pass
+        try:
+            metadata = _metadata_from_markdown_header(text[: fence.start()], ext, validate=True)
+        except (yaml.parser.ParserError, yaml.scanner.ScannerError):
+            pass
+        else:
+            if (
+                metadata
+                or format_name == MYST_FORMAT_NAME
+                or (format_name is None and is_myst_available() and matches_mystnb(text, ext))
+            ):
+                return metadata
+
+    if end is None:
+        return {}
+    return _metadata_from_markdown_header(text[: end.start()], ext)
+
+
+def read_metadata(text, ext, format_name=None):
     """Return the header metadata"""
     ext = "." + ext.split(".")[-1]
+    if ext in myst_extensions() and re.match(r"---[ \t\r\n]", text):
+        return _markdown_metadata(text, ext, format_name)
     lines = text.splitlines()
 
     if ext in [".md", ".markdown", ".Rmd"]:
@@ -284,21 +333,12 @@ def read_metadata(text, ext):
     if ext in [".r", ".R"] and not metadata:
         metadata, _, _, _ = header_to_metadata_and_cell(lines, "#'", "", ext)
 
-    # metadata in MyST format may be at root level (i.e. not caught above)
-    if not metadata and ext in myst_extensions() and text.startswith("---"):
-        for header in yaml.safe_load_all(text):
-            if not isinstance(header, dict):
-                continue
-            if header.get("jupytext", {}).get("text_representation", {}).get("format_name") == MYST_FORMAT_NAME:
-                return header
-            return metadata
-
     return metadata
 
 
-def read_format_from_metadata(text, ext):
+def read_format_from_metadata(text, ext, format_name=None):
     """Return the format of the file, when that information is available from the metadata"""
-    metadata = read_metadata(text, ext)
+    metadata = read_metadata(text, ext, format_name)
     rearrange_jupytext_metadata(metadata)
     return format_name_for_ext(metadata, ext, explicit_default=False)
 
@@ -404,7 +444,10 @@ def divine_format(text):
 
     lines = text.splitlines()
     for comment in ["", "#"] + _COMMENT_CHARS:
-        metadata, _, _, _ = header_to_metadata_and_cell(lines, comment, "")
+        if not comment and text.startswith("---"):
+            metadata = read_metadata(text, ".md")
+        else:
+            metadata, _, _, _ = header_to_metadata_and_cell(lines, comment, "")
         ext = metadata.get("jupytext", {}).get("text_representation", {}).get("extension")
         if ext:
             return ext[1:] + ":" + guess_format(text, ext)[0]
