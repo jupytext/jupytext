@@ -70,20 +70,39 @@ export function createFactory(
   });
   docRegistry.addWidgetFactory(factory);
 
-  // The list of extensions in the Jupytext Notebook factory.
-  const factoryExtensions: IDisposable[] = [];
+  // The registry reports factory names in lower case.
+  const notebookFactoryName = notebookFactory.name.toLowerCase();
+  const mirroredExtensions = new Map<
+    DocumentRegistry.WidgetExtension,
+    IDisposable
+  >();
   const updateWidgetExtensions = () => {
-    // Dispose of all existing extensions.
-    factoryExtensions.forEach((extension) => extension.dispose());
-    // Add all the widgets extensions in the Notebook factory.
-    for (const extension of docRegistry.widgetExtensions('Notebook')) {
-      docRegistry.addWidgetExtension(FACTORY, extension);
+    const extensions = new Set(
+      docRegistry.widgetExtensions(notebookFactoryName),
+    );
+    for (const [extension, registration] of mirroredExtensions) {
+      if (!extensions.has(extension)) {
+        mirroredExtensions.delete(extension);
+        registration.dispose();
+      }
+    }
+    // Preserve the registration order of existing widget extensions.
+    for (const extension of extensions) {
+      if (!mirroredExtensions.has(extension)) {
+        mirroredExtensions.set(
+          extension,
+          docRegistry.addWidgetExtension(FACTORY, extension),
+        );
+      }
     }
   };
 
   // Listen for changes in Notebook factory extensions.
   docRegistry.changed.connect((_, change) => {
-    if (change.type === 'widgetExtension' && change.name === 'Notebook') {
+    if (
+      change.type === 'widgetExtension' &&
+      change.name === notebookFactoryName
+    ) {
       updateWidgetExtensions();
     }
   });
