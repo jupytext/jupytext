@@ -74,6 +74,58 @@ async function populateNotebook(extension, page) {
   await page.notebook.runCell(2, true);
 }
 
+test('Mirrors Notebook widget extensions without disturbing registration order', async ({
+  page,
+}) => {
+  const states = await page.evaluate(() => {
+    const { docRegistry } = window.jupyterapp;
+    const createExtension = (label: string) => ({
+      label,
+      createNew: () => ({ isDisposed: false, dispose: () => {} }),
+    });
+    const first = createExtension('first');
+    const second = createExtension('second');
+    const jupytext = createExtension('Jupytext only');
+    const extensions = [first, second, jupytext];
+    const registrationOrder = () =>
+      [...docRegistry.widgetExtensions('Jupytext Notebook')]
+        .filter((extension) => extensions.includes(extension))
+        .map((extension) => extension.label);
+
+    const firstRegistration = docRegistry.addWidgetExtension('Notebook', first);
+    const afterFirst = registrationOrder();
+    const jupytextRegistration = docRegistry.addWidgetExtension(
+      'Jupytext Notebook',
+      jupytext,
+    );
+    const secondRegistration = docRegistry.addWidgetExtension(
+      'Notebook',
+      second,
+    );
+    const afterSecond = registrationOrder();
+    firstRegistration.dispose();
+    const afterFirstRemoval = registrationOrder();
+    secondRegistration.dispose();
+    const afterSecondRemoval = registrationOrder();
+    jupytextRegistration.dispose();
+    return [
+      afterFirst,
+      afterSecond,
+      afterFirstRemoval,
+      afterSecondRemoval,
+      registrationOrder(),
+    ];
+  });
+
+  expect(states).toEqual([
+    ['first'],
+    ['first', 'Jupytext only', 'second'],
+    ['Jupytext only', 'second'],
+    ['Jupytext only'],
+    [],
+  ]);
+});
+
 test.describe('Jupytext Create Text Notebooks from Menu Tests', () => {
   createNewMenuPaths.forEach((paths) => {
     test(`Open menu item ${paths.menuPath}`, async ({ page }) => {
