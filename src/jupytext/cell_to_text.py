@@ -335,11 +335,18 @@ class LightScriptCellExporter(BaseCellExporter):
                 self.metadata[key] = self.unfiltered_metadata[key]
 
     def is_code(self):
-        # Markdown cells with metadata (#66), or uncommented q blank lines,
-        # need explicit cell markers.
+        # Markdown cells with metadata (#66), uncommented q blank lines,
+        # or a first line that would read as a '# +' marker need explicit cell markers.
         if (
             self.cell_type == "markdown"
-            and (self.metadata or self.cell_id or (self.no_empty_comment and self.use_cell_markers and "" in self.source))
+            and (
+                self.metadata
+                or self.cell_id
+                or (self.no_empty_comment and self.use_cell_markers and "" in self.source)
+                or (
+                    self.use_cell_markers and not self.cell_marker_start and self.source[:1] and self.source[0].startswith("+")
+                )
+            )
         ) or self.use_triple_quotes():
             if is_active(self.ext, self.metadata):
                 self.explicit_markdown = self.no_empty_comment and self.cell_type == "markdown"
