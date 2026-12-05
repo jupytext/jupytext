@@ -4,7 +4,7 @@ import time
 import unittest.mock as mock
 import warnings
 from argparse import ArgumentTypeError
-from io import StringIO
+from io import BytesIO, StringIO, TextIOWrapper
 from shutil import copyfile
 from subprocess import check_call
 
@@ -719,6 +719,22 @@ def test_cli_can_infer_jupytext_format_from_stdin(ipynb_py_file, tmpdir, cwd_tmp
         jupytext(["-o", tmp_ipynb])
     nb2 = read(tmp_ipynb)
     compare_notebooks(nb2, nb, "Rmd")
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_stdin_is_decoded_as_utf8(capsysbinary, newline):
+    """The notebook on stdin is UTF-8 even when the locale encoding is not,
+    e.g. a redirected stdin on Windows uses the ANSI code page (cp1252, cp950...)"""
+    text = newline.join(["# %%", "x = '中文 \U0001f680'", "", "# %% [markdown]", "# 標題 \U0001f680", ""])
+    stdin = TextIOWrapper(BytesIO(text.encode("utf-8")), encoding="cp950")
+
+    with mock.patch("sys.stdin", stdin):
+        jupytext(["--from", "py:percent", "--to", "ipynb", "-"])
+
+    out, _ = capsysbinary.readouterr()
+    nb = reads(out.decode("utf-8"), "ipynb")
+    assert [cell.cell_type for cell in nb.cells] == ["code", "markdown"]
+    assert [cell.source for cell in nb.cells] == ["x = '中文 \U0001f680'", "標題 \U0001f680"]
 
 
 @pytest.mark.requires_user_kernel_python3

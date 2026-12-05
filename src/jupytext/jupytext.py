@@ -425,7 +425,14 @@ def read(fp, as_version=nbformat.NO_CONVERT, fmt=None, config=None, **kwargs):
         raise TypeError("Second argument 'as_version' should be either nbformat.NO_CONVERT, or an integer.")
 
     if fp == "-":
-        text = sys.stdin.read()
+        stdin_buffer = getattr(sys.stdin, "buffer", None)
+        if stdin_buffer is not None:
+            # Decode stdin as UTF-8, like the notebooks written to stdout (#331),
+            # rather than with the locale encoding (e.g. cp1252 or cp950 on Windows).
+            # Translate the newlines like text mode does.
+            text = stdin_buffer.read().decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        else:
+            text = sys.stdin.read()
         # Update the input format by reference if missing
         if isinstance(fmt, dict) and not fmt:
             fmt.update(long_form_one_format(divine_format(text)))
