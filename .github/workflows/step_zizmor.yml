@@ -25,6 +25,15 @@ jobs:
       with:
         persist-credentials: false
 
+    - name: Reject floating version comments on action pins
+      run: |
+        if git grep -nE '^[[:space:]]*(-[[:space:]]+)?uses:.*@[0-9a-f]{40}[[:space:]]+#[[:space:]]*v?[0-9]+(\.[0-9]+)?([[:space:]]|$)' -- .github/workflows; then
+          echo "::error::Use the exact release tag in each action SHA pin comment. Major and minor aliases can move."
+          exit 1
+        else
+          test "$?" -eq 1
+        fi
+
     - name: Upload zizmor results
       if: inputs.upload-sarif
       uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
