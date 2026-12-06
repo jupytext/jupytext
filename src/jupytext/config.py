@@ -458,11 +458,13 @@ def validate_jupytext_configuration_file(config_file, config_dict):
     return config
 
 
-def notebook_formats(nbk, config, path, fallback_on_current_fmt=True):
+def notebook_formats(nbk, config, path, fallback_on_current_fmt=True, *, use_metadata_formats=True):
     """Return the list of formats for the current notebook"""
     metadata = nbk.get("metadata")
     jupytext_metadata = metadata.get("jupytext", {})
-    formats = jupytext_metadata.get("formats") or metadata.get("jupytext_formats")
+    formats = None
+    if use_metadata_formats:
+        formats = jupytext_metadata.get("formats") or metadata.get("jupytext_formats")
 
     if formats:
         formats = long_form_multiple_formats(formats, metadata, auto_ext_requires_language_info=False)

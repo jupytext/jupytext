@@ -44,6 +44,10 @@ or this `pyproject.toml` configuration:
 
 The `notebook/` prefix above is matched with the top-most parent folder of the matching name, not above the Jupytext configuration file.
 
+When `jupytext --sync` gets the pairing solely from notebook metadata, the paired files must stay within the Git worktree. Outside Git, the boundary is the notebook's directory. If you pass a relative path to a notebook inside your current working directory, that working directory is the boundary. Jupytext checks the resolved paths, including symlinks, before reading or writing companion files.
+
+For a pairing that crosses this boundary, define the layout in a trusted local configuration file as shown above.
+
 ## Pairing with multiple format specifications
 
 You can define different pairing configurations for specific subsets of notebooks by using a list of format dictionaries. This is useful when you want to apply different pairing rules to notebooks in different locations, such as generating documentation markdown files only for tutorial notebooks.

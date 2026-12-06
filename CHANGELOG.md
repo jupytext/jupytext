@@ -21,6 +21,10 @@ Jupytext 1.19.0 builds uploaded under the wrong version number. The 1.20 series 
 - Jupytext ignores cell trust flags when reading text notebooks. The contents manager preserves Jupyter's
   trust decision for paired notebook outputs. Thanks to [fizzbeom](https://github.com/fizzbeom) for reporting
   [GHSA-fmxp-c3h7-rvr5](https://github.com/jupytext/jupytext/security/advisories/GHSA-fmxp-c3h7-rvr5).
+- CLI sync confines pairings specified by notebook metadata to the working tree or notebook directory.
+  Use a local Jupytext configuration file for pairings outside that boundary.
+  Thanks to [Бат-Орших](https://github.com/orshih6) for reporting
+  [GHSA-f2wv-rqx8-hmwv](https://github.com/jupytext/jupytext/security/advisories/GHSA-f2wv-rqx8-hmwv).
 
 **Fixed**
 - Preserve existing files when notebook serialization fails
