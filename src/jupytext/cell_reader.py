@@ -514,6 +514,8 @@ class ScriptCellReader(BaseCellReader):  # pylint: disable=W0223
     """Read notebook cells from scripts
     (common base for R and Python scripts)"""
 
+    escaped_markdown_regions = False
+
     def uncomment_code_and_magics(self, lines):
         if self.cell_type == "code" or self.comment != "#'":
             if self.comment_magics:
@@ -537,6 +539,10 @@ class ScriptCellReader(BaseCellReader):  # pylint: disable=W0223
 
         if self.cell_type == "code":
             return unescape_code_start(lines, self.ext, self.language or self.default_language)
+
+        if self.cell_type == "markdown" and self.explicit_soc and self.escaped_markdown_regions and self.ext != ".q":
+            # The light format escapes code start markers in explicit Markdown regions
+            lines = unescape_code_start(lines, self.ext, self.language or self.default_language)
 
         return uncomment(lines, self.markdown_prefix or self.comment, self.comment_suffix)
 
@@ -609,6 +615,7 @@ class LightScriptCellReader(ScriptCellReader):
     explicit marker '# +'"""
 
     default_comment_magics = True
+    escaped_markdown_regions = True
     cell_marker_start = None
     cell_marker_end = None
 
@@ -774,6 +781,7 @@ class DoublePercentScriptCellReader(LightScriptCellReader):
     """Read notebook cells from Spyder/VScode scripts (#59)"""
 
     default_comment_magics = True
+    escaped_markdown_regions = False
 
     def __init__(self, fmt, default_language=None):
         LightScriptCellReader.__init__(self, fmt, default_language)
