@@ -18,6 +18,7 @@ from jupytext.paired_paths import (
     full_path,
     paired_paths,
 )
+from jupytext.sync_pairs import write_pair
 
 
 def test_simple_pair():
@@ -76,6 +77,36 @@ def test_absolute_paired_path_cannot_escape_root(os_sep, nb_file):
             paired_paths(nb_file, "notebooks///ipynb", formats)
 
 
+def test_pairing_directory_checks_resolved_paths(tmp_path):
+    root = tmp_path / "project"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (root / "scripts").symlink_to(outside, target_is_directory=True)
+    except (NotImplementedError, OSError):
+        pytest.skip("Directory symlinks are unavailable")
+
+    with pytest.raises(InconsistentPath, match="escapes the pairing directory"):
+        paired_paths(str(root / "nb.ipynb"), "ipynb", "ipynb,scripts//py:percent", pairing_root=root.resolve())
+
+
+def test_write_pair_checks_all_destinations_before_writing(tmp_path):
+    notebooks = tmp_path.resolve() / "notebooks"
+    notebooks.mkdir()
+    write_one_file = mock.Mock()
+
+    with pytest.raises(InconsistentPath, match="escapes the pairing directory"):
+        write_pair(
+            str(notebooks / "nb.ipynb"),
+            "notebooks///ipynb,scripts///py:percent",
+            write_one_file,
+            pairing_root=notebooks,
+        )
+
+    write_one_file.assert_not_called()
+
+
 def test_base_path_in_tree_from_root():
     fmt = long_form_one_format("scripts///py")
     assert base_path("scripts/subfolder/test.py", fmt=fmt) == "//subfolder/test"
@@ -128,19 +159,24 @@ def test_paired_paths_windows_no_subfolder():
         paired_paths(nb_file, "notebooks///ipynb", formats)
 
 
-def test_paired_paths_windows_relative():
-    """Test Windows pairing with relative paths and backslash as path separator, issue #1028"""
-    nb_file = "C:\\notebooks\\example.ipynb"
+@pytest.mark.parametrize(
+    "nb_file, script_file",
+    [
+        ("C:\\notebooks\\example.ipynb", "C:\\scripts\\example.py"),
+        ("notebooks\\example.ipynb", "scripts\\example.py"),
+        ("notebooks/example.ipynb", "scripts/example.py"),
+    ],
+)
+def test_paired_paths_windows_separators(nb_file, script_file):
     formats = "notebooks///ipynb,scripts///py:percent"
+    write_one_file = mock.Mock(return_value={"modified": False})
     with mock.patch("os.path.sep", "\\"):
-        # Should not raise InconsistentPath
         paths = paired_paths(nb_file, "notebooks///ipynb", formats)
-        # Verify the notebook path is in the paired paths
-        path_list = [p[0] for p in paths]
-        assert nb_file in path_list, f"Expected {nb_file} to be in paired paths {path_list}"
-        # Verify both paths use backslashes on Windows
-        assert paths[0][0] == "C:\\notebooks\\example.ipynb"
-        assert paths[1][0] == "C:\\scripts\\example.py"
+        result = write_pair(nb_file, formats, write_one_file)
+
+    assert [path for path, _ in paths] == [nb_file, script_file]
+    assert [call.args[0] for call in write_one_file.call_args_list] == [nb_file, script_file]
+    assert result is write_one_file.return_value
 
 
 @pytest.mark.parametrize("os_path_sep", ["\\", "/"])
