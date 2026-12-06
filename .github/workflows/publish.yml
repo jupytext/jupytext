@@ -8,8 +8,16 @@ permissions:
   contents: read
 
 jobs:
+  zizmor:
+    uses: $/.github/workflows/step_zizmor.yml
+    with:
+      upload-sarif: false
+
   build:
+    needs: [ zizmor ]
     uses: $/.github/workflows/step_build.yml
+    with:
+      check-release-tag: true
 
   publish:
     needs: [ build ]
