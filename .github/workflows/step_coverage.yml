@@ -29,6 +29,8 @@ jobs:
         with:
           python_version: 3.x
           node_version: "none"
+          # Install Hatch into the job's Python to avoid the runner's shared pipx environment.
+          python_package_manager: "uv pip"
 
       - name: Install from source
         run: python -m pip install -e '.[test-cov,test-${{ matrix.coverage }}]'
