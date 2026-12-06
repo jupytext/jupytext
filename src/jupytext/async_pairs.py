@@ -3,7 +3,7 @@ import jupytext
 from .combine import combine_inputs_with_outputs
 from .compare import compare
 from .formats import check_file_version, long_form_multiple_formats
-from .paired_paths import check_pairing_path_containment, find_base_path_and_format, full_path
+from .paired_paths import check_pairing_path_containment, find_base_path_and_format, full_path, separator
 from .pairs import PairedFilesDiffer
 
 
@@ -35,7 +35,8 @@ async def write_pair(path, formats, write_one_file, *, pairing_root=None):
     """
     formats = long_form_multiple_formats(formats)
     base, _ = find_base_path_and_format(path, formats)
-    destinations = [(full_path(base, fmt), fmt) for fmt in reversed(formats)]
+    sep = separator(path)
+    destinations = [(full_path(base, fmt, sep=sep), fmt) for fmt in reversed(formats)]
     if pairing_root is not None:
         check_pairing_path_containment((alt_path for alt_path, _ in destinations), pairing_root)
 

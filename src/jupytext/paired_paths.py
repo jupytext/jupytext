@@ -258,8 +258,8 @@ def base_path_and_adjusted_fmt(path: str, fmt: dict[str, str]) -> tuple[str, dic
         return base_path(path, fmt), fmt
 
 
-def full_path(base, fmt):
-    """Return the full path for the notebook, given the base path"""
+def full_path(base, fmt, *, sep=None):
+    """Return the full path for the notebook, using the original separator if supplied."""
     ext = fmt["extension"]
     suffix = fmt.get("suffix")
     prefix = fmt.get("prefix")
@@ -273,8 +273,7 @@ def full_path(base, fmt):
             prefix_root = ""
         prefix_dir, prefix_file_name = split(prefix, "/")
 
-        # Local path separator (\\ on windows)
-        sep = separator(base)
+        sep = sep or separator(base)
         prefix_root = prefix_root.replace("/", sep)
         prefix_dir = prefix_dir.replace("/", sep)
 
@@ -358,7 +357,8 @@ def paired_paths(main_path, fmt, formats, *, pairing_root=None):
 
     # Is there a format that matches the main path?
     base = base_path(main_path, fmt, formats)
-    paths = [full_path(base, f) for f in formats]
+    sep = separator(main_path)
+    paths = [full_path(base, f, sep=sep) for f in formats]
 
     if main_path not in paths:
         raise InconsistentPath(
@@ -378,7 +378,6 @@ def paired_paths(main_path, fmt, formats, *, pairing_root=None):
     # format whose prefix (e.g. '../../../' or an absolute path) makes a paired path
     # reach further up, or to a different root, than the notebook itself - otherwise
     # untrusted 'formats' metadata could drive writes outside the working tree.
-    sep = separator(main_path)
     main_anchor, main_climb, _ = _path_reach(main_path, sep)
     root_path = base.rsplit("//", 1)[0] if "//" in base else ""
     if root_path:

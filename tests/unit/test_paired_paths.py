@@ -159,19 +159,24 @@ def test_paired_paths_windows_no_subfolder():
         paired_paths(nb_file, "notebooks///ipynb", formats)
 
 
-def test_paired_paths_windows_relative():
-    """Test Windows pairing with relative paths and backslash as path separator, issue #1028"""
-    nb_file = "C:\\notebooks\\example.ipynb"
+@pytest.mark.parametrize(
+    "nb_file, script_file",
+    [
+        ("C:\\notebooks\\example.ipynb", "C:\\scripts\\example.py"),
+        ("notebooks\\example.ipynb", "scripts\\example.py"),
+        ("notebooks/example.ipynb", "scripts/example.py"),
+    ],
+)
+def test_paired_paths_windows_separators(nb_file, script_file):
     formats = "notebooks///ipynb,scripts///py:percent"
+    write_one_file = mock.Mock(return_value={"modified": False})
     with mock.patch("os.path.sep", "\\"):
-        # Should not raise InconsistentPath
         paths = paired_paths(nb_file, "notebooks///ipynb", formats)
-        # Verify the notebook path is in the paired paths
-        path_list = [p[0] for p in paths]
-        assert nb_file in path_list, f"Expected {nb_file} to be in paired paths {path_list}"
-        # Verify both paths use backslashes on Windows
-        assert paths[0][0] == "C:\\notebooks\\example.ipynb"
-        assert paths[1][0] == "C:\\scripts\\example.py"
+        result = write_pair(nb_file, formats, write_one_file)
+
+    assert [path for path, _ in paths] == [nb_file, script_file]
+    assert [call.args[0] for call in write_one_file.call_args_list] == [nb_file, script_file]
+    assert result is write_one_file.return_value
 
 
 @pytest.mark.parametrize("os_path_sep", ["\\", "/"])
