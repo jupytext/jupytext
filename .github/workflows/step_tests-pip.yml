@@ -50,10 +50,12 @@ jobs:
           persist-credentials: false
 
       - name: Base Setup
-        uses: jupyterlab/maintainer-tools/.github/actions/base-setup@b9d5c28489f8b460cef48868f303b97c20f8fe1b # v1
+        uses: jupyterlab/maintainer-tools/.github/actions/base-setup@b9d5c28489f8b460cef48868f303b97c20f8fe1b # v1.1.2
         with:
           python_version: ${{ matrix.python-version }}
           dependency_type: ${{ matrix.dependency_type }}
+          # Install Hatch into the job's Python to avoid the runner's shared pipx environment.
+          python_package_manager: "uv pip"
 
       - name: Install from source
         run: >
