@@ -1,10 +1,8 @@
 Jupytext ChangeLog
 ==================
 
-1.19.8.dev0 (unreleased)
------------------------
-
-See [changelog fragments](changelog.d/) for additional unreleased changes.
+1.19.8 (2026-12-06)
+-------------------
 
 **Security**
 - Jupytext ignores cell trust flags when reading text notebooks. The contents manager preserves Jupyter's
