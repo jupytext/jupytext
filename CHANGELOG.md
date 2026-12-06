@@ -29,6 +29,9 @@ Jupytext 1.19.0 builds uploaded under the wrong version number. The 1.20 series 
 **Fixed**
 - Preserve existing files when notebook serialization fails
   ([#1713](https://github.com/jupytext/jupytext/issues/1713), [#1714](https://github.com/jupytext/jupytext/pull/1714)).
+- Fix syncing notebooks paired across sibling directories when the notebook path is relative on Windows.
+  Thanks to [Muhammad Yasirroni](https://github.com/yasirroni) for reporting
+  [#1028](https://github.com/jupytext/jupytext/issues/1028).
 
 
 1.19.7 (2026-11-21)
