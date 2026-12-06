@@ -4,6 +4,10 @@ run-name: Build package
 on:
   workflow_call:
     inputs:
+      check-release-tag:
+        type: boolean
+        default: false
+        description: Require the Git tag to match the package version
       upload:
         type: boolean
         required: false
@@ -36,6 +40,16 @@ jobs:
           cache: true
           activate-environment: default
           environments: "default build"
+
+      - name: Check release tag
+        if: inputs.check-release-tag
+        shell: bash
+        run: |
+          version="$(hatch version)"
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Release tag '$GITHUB_REF_NAME' does not match package version '$version' (expected 'v$version')."
+            exit 1
+          fi
 
       - name: Build JupyterLab extension
         run: pixi run -e build build-labextension
