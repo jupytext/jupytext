@@ -44,6 +44,11 @@
   mandatory fragment CI check is configured.
 - Keep release notes in the existing changelog style, with PR links and
   contributor credits. Mark development versions as unreleased.
+- Credit reporters and contributors using their preferred public names. Check
+  any stated attribution preference first, then verify the display name against
+  their public GitHub profile. Link the name to their profile and use the login
+  as a fallback if a public name is unavailable. When Marc Wouts reported the
+  issue, link directly to it.
 - Keep MyST lexer handling independent of Pygments; do not add it as a runtime
   dependency.
 - Python code lives in `src/`, tests in `tests/`, the JupyterLab extension in

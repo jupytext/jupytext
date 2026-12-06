@@ -10,12 +10,15 @@ Jupytext ChangeLog
   [GHSA-fmxp-c3h7-rvr5](https://github.com/jupytext/jupytext/security/advisories/GHSA-fmxp-c3h7-rvr5).
 - CLI sync confines pairings specified by notebook metadata to the working tree or notebook directory.
   Use a local Jupytext configuration file for pairings outside that boundary.
-  Thanks to [orshih6](https://github.com/orshih6) for reporting
+  Thanks to [Бат-Орших](https://github.com/orshih6) for reporting
   [GHSA-f2wv-rqx8-hmwv](https://github.com/jupytext/jupytext/security/advisories/GHSA-f2wv-rqx8-hmwv).
 
 **Fixed**
 - Preserve existing files when notebook serialization fails
   ([#1713](https://github.com/jupytext/jupytext/issues/1713), [#1714](https://github.com/jupytext/jupytext/pull/1714)).
+- Fix syncing notebooks paired across sibling directories when the notebook path is relative on Windows.
+  Thanks to [Muhammad Yasirroni](https://github.com/yasirroni) for reporting
+  [#1028](https://github.com/jupytext/jupytext/issues/1028).
 
 
 1.19.7 (2026-11-21)
