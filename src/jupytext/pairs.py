@@ -46,7 +46,7 @@ def check_paired_files_match(inputs, outputs, notebook, notebook_with_outputs):
         raise PairedFilesDiffer(diff)
 
 
-def latest_inputs_and_outputs(path, fmt, formats, get_timestamp, contents_manager_mode=False):
+def latest_inputs_and_outputs(path, fmt, formats, get_timestamp, contents_manager_mode=False, *, pairing_root=None):
     """Given a notebook path, its format and paired formats, and a function that
     returns the timestamp for each (or None if the file does not exist), return
     the most recent notebook for the inputs and outputs, respectively"""
@@ -61,7 +61,7 @@ def latest_inputs_and_outputs(path, fmt, formats, get_timestamp, contents_manage
     fmt = long_form_one_format(fmt)
     formats = long_form_multiple_formats(formats)
 
-    for alt_path, alt_fmt in paired_paths(path, fmt, formats):
+    for alt_path, alt_fmt in paired_paths(path, fmt, formats, pairing_root=pairing_root):
         # In the contents manager, we don't read another text file if the current notebook is in already in text mode
         if contents_manager_mode and alt_fmt["extension"] != ".ipynb" and fmt["extension"] != ".ipynb":
             if any(alt_fmt.get(key) != fmt.get(key) for key in ["extension", "suffix", "prefix"]):
