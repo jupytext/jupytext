@@ -1,6 +1,12 @@
 Jupytext ChangeLog
 ==================
 
+1.19.8.dev0 (unreleased)
+-----------------------
+
+See [changelog fragments](changelog.d/) for additional unreleased changes.
+
+
 1.19.7 (2026-11-21)
 -------------------
 
