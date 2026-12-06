@@ -52,6 +52,8 @@ jobs:
         with:
           python_version: ${{ matrix.python-version }}
           node_version: "none"
+          # Install Hatch into the job's Python to avoid the runner's shared pipx environment.
+          python_package_manager: "uv pip"
 
       - name: Install from source
         # The Conda matrix and UI tests exercise the shared prebuilt extension.
