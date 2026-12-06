@@ -6,6 +6,11 @@ Jupytext ChangeLog
 
 See [changelog fragments](changelog.d/) for additional unreleased changes.
 
+**Security**
+- Jupytext ignores cell trust flags when reading text notebooks. The contents manager preserves Jupyter's
+  trust decision for paired notebook outputs. Thanks to [fizzbeom](https://github.com/fizzbeom) for reporting
+  [GHSA-fmxp-c3h7-rvr5](https://github.com/jupytext/jupytext/security/advisories/GHSA-fmxp-c3h7-rvr5).
+
 **Fixed**
 - Preserve existing files when notebook serialization fails
   ([#1713](https://github.com/jupytext/jupytext/issues/1713), [#1714](https://github.com/jupytext/jupytext/pull/1714)).

@@ -33,6 +33,25 @@ async def test_rmd_notebooks_are_trusted(rmd_file, cm):
         assert cell.metadata.get("trusted", True)
 
 
+async def test_paired_notebook_keeps_jupyter_trust_with_all_cell_metadata(tmp_path, cm):
+    cm.root_dir = str(tmp_path)
+    notebook = new_notebook(
+        cells=[new_code_cell("1 + 1", outputs=[new_output("display_data", data={"text/plain": "2"})])],
+        metadata={"jupytext": {"formats": "ipynb,py:percent", "cell_metadata_filter": "all", "main_language": "python"}},
+    )
+    await ensure_async(cm.save({"type": "notebook", "content": notebook}, "note.ipynb"))
+
+    for path in ["note.ipynb", "note.py"]:
+        model = await ensure_async(cm.get(path))
+        assert model["content"].cells[0].metadata["trusted"] is False
+
+    await ensure_async(cm.trust_notebook("note.ipynb"))
+
+    for path in ["note.ipynb", "note.py"]:
+        model = await ensure_async(cm.get(path))
+        assert model["content"].cells[0].metadata["trusted"] is True
+
+
 def cell_just_has_safe_outputs(cell):
     if cell.cell_type != "code":
         return True
