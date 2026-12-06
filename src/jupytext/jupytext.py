@@ -44,6 +44,7 @@ from .pandoc import md_to_notebook, notebook_to_md
 from .pep8 import pep8_lines_between_cells
 from .quarto import notebook_to_qmd, qmd_to_notebook
 from .marimo import notebook_to_marimo_py, marimo_py_to_notebook
+from .stringparser import split_source_lines
 from .version import __version__
 
 
@@ -115,7 +116,7 @@ class TextNotebookConverter(NotebookReader, NotebookWriter):
             nb = myst_to_notebook(s)
             return self.split_frontmatter(nb)
 
-        lines = s.splitlines()
+        lines = split_source_lines(s)
 
         cells = []
         explicit_cell_ids = set()

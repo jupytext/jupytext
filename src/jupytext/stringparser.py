@@ -1,7 +1,16 @@
-"""A simple file parser that can tell whether the first character of a line
-is quoted or not"""
+"""Helpers for splitting and parsing lines of source code."""
+
+import re
 
 from .languages import _COMMENT
+
+
+def split_source_lines(text):
+    """Split on LF, CRLF and CR only, without an extra line after a final newline."""
+    lines = re.split(r"\r\n?|\n", text)
+    if lines[-1] == "":
+        lines.pop()
+    return lines
 
 
 class StringParser:

@@ -5,7 +5,7 @@ from textwrap import dedent
 
 import pytest
 from jupyter_server.utils import ensure_async
-from nbformat.v4.nbbase import new_code_cell, new_notebook
+from nbformat.v4.nbbase import new_code_cell, new_markdown_cell, new_notebook
 from tornado.web import HTTPError
 
 import jupytext
@@ -23,6 +23,21 @@ from jupytext.myst import (
     myst_extensions,
     myst_to_notebook,
 )
+
+
+@pytest.mark.requires_myst
+@pytest.mark.parametrize("separator", ["\x85", "\u2028", "\u2029"])
+@pytest.mark.parametrize("metadata", [{}, {"tags": ["hide-input"]}, {"custom": {"nested": True}}])
+def test_non_newline_characters_are_preserved_in_myst(separator, metadata):
+    code = f"value = 'before{separator}after'\nprint(value)"
+    markdown = f"before{separator}after"
+    notebook = new_notebook(cells=[new_code_cell(code, metadata=metadata), new_markdown_cell(markdown)])
+
+    text = jupytext.writes(notebook, "md:myst")
+    restored = jupytext.reads(text, "md:myst")
+
+    assert [(cell.cell_type, cell.source) for cell in restored.cells] == [("code", code), ("markdown", markdown)]
+    assert restored.cells[0].metadata == metadata
 
 
 @pytest.mark.requires_myst
