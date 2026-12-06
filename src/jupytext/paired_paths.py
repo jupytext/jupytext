@@ -1,6 +1,7 @@
 """List all the paths associated to a given notebook"""
 
 import os
+from pathlib import Path
 
 from .config import find_jupytext_configuration_file
 from .formats import (
@@ -331,7 +332,24 @@ def find_base_path_and_format(main_path, formats: list[dict[str, str]]) -> tuple
     )
 
 
-def paired_paths(main_path, fmt, formats):
+def check_pairing_path_containment(paths, pairing_root: Path):
+    """Require physical filesystem paths to stay inside a resolved pairing root."""
+    for path in paths:
+        path = Path(path)
+        # A path containing parent segments can end inside the root while asking
+        # mkdir to create an intermediate directory outside it.
+        if path.resolve().is_relative_to(pairing_root) and all(
+            parent.is_dir() or parent.resolve().is_relative_to(pairing_root) for parent in path.parents
+        ):
+            continue
+
+        raise InconsistentPath(
+            f"Paired path '{path}' escapes the pairing directory '{pairing_root}'. "
+            "Use a Jupytext configuration file to define pairings outside this directory."
+        )
+
+
+def paired_paths(main_path, fmt, formats, *, pairing_root=None):
     """Return the list of paired notebooks, given main path, and the list of formats"""
     if not formats:
         return [(main_path, {"extension": os.path.splitext(main_path)[1]})]
@@ -377,5 +395,8 @@ def paired_paths(main_path, fmt, formats):
                 "A prefix like '../' or an absolute path in 'formats' must stay within the "
                 "notebook's directory tree."
             )
+
+    if pairing_root is not None:
+        check_pairing_path_containment(paths, pairing_root)
 
     return list(zip(paths, formats))

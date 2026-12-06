@@ -10,6 +10,7 @@ import subprocess
 import sys
 import warnings
 from copy import copy
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Optional
 
@@ -666,6 +667,7 @@ def jupytext_single_file(nb_file, args, log, notary):
     nb_files = [nb_file, nb_dest]
     inputs_nb_file = None
     outputs_nb_file = None
+    pairing_root = None
     if args.sync:
         # If we are also setting the formats, we take the information
         # from the --set-formats option
@@ -673,6 +675,12 @@ def jupytext_single_file(nb_file, args, log, notary):
             formats = long_form_multiple_formats(args.set_formats)
         else:
             formats = notebook_formats(notebook, config, nb_file, fallback_on_current_fmt=False)
+            # A local configuration can authorize a layout beyond the default root.
+            # Notebook metadata must match that configuration to use the same layout.
+            if formats and formats != notebook_formats(
+                notebook, config, nb_file, fallback_on_current_fmt=False, use_metadata_formats=False
+            ):
+                pairing_root = _sync_pairing_root(nb_file)
         set_prefix_and_suffix(fmt, formats, nb_file)
 
         try:
@@ -686,6 +694,7 @@ def jupytext_single_file(nb_file, args, log, notary):
                 args.pre_commit_mode,
                 timestamp_checker,
                 read_func=_read,
+                pairing_root=pairing_root,
             )
             nb_files = [inputs_nb_file, outputs_nb_file]
         except NotAPairedNotebook as err:
@@ -1042,7 +1051,7 @@ def jupytext_single_file(nb_file, args, log, notary):
     elif args.sync:
         if args.check_source_is_newer:
             timestamp_checker.check_file_is_newest(nb_file)
-        write_pair(nb_file, formats, lazy_write)
+        write_pair(nb_file, formats, lazy_write, pairing_root=pairing_root)
 
     return untracked_files
 
@@ -1244,6 +1253,24 @@ def _only_adds_final_newline(original: str, serialized: str) -> bool:
     return not original.endswith("\n") and serialized == original + "\n"
 
 
+def _sync_pairing_root(nb_file) -> Path:
+    """Choose the filesystem boundary for pairings specified by notebook metadata."""
+    path = Path(nb_file)
+    notebook_directory = path.parent.resolve()
+    for directory in (notebook_directory, *notebook_directory.parents):
+        git_path = directory / ".git"
+        if git_path.is_file() or (git_path / "HEAD").is_file():
+            return directory
+
+    # A relative invocation can use the current directory as its workspace.
+    if not path.is_absolute():
+        working_directory = Path.cwd()
+        if notebook_directory.is_relative_to(working_directory):
+            return working_directory
+
+    return notebook_directory
+
+
 def load_paired_notebook(
     notebook,
     fmt,
@@ -1254,6 +1281,8 @@ def load_paired_notebook(
     pre_commit_mode: bool,
     timestamp_checker: TimestampChecker,
     read_func,
+    *,
+    pairing_root=None,
 ):
     """Update the notebook with the inputs and outputs of the most recent paired files"""
     if not formats:
@@ -1274,7 +1303,11 @@ def load_paired_notebook(
     if pre_commit_mode and file_in_git_index(nb_file):
         # We raise an error if two representations of this notebook in the git index are inconsistent
         nb_files_in_git_index = sorted(
-            ((alt_path, alt_fmt) for alt_path, alt_fmt in paired_paths(nb_file, fmt, formats) if file_in_git_index(alt_path)),
+            (
+                (alt_path, alt_fmt)
+                for alt_path, alt_fmt in paired_paths(nb_file, fmt, formats, pairing_root=pairing_root)
+                if file_in_git_index(alt_path)
+            ),
             key=lambda x: 0 if x[1]["extension"] != ".ipynb" else 1,
         )
 
@@ -1297,7 +1330,9 @@ def load_paired_notebook(
                         f"    git reset {shlex.quote(path0)} && git checkout -- {shlex.quote(path0)}\n"
                     )
 
-    inputs, outputs = latest_inputs_and_outputs(nb_file, fmt, formats, timestamp_checker.get_and_check_timestamp)
+    inputs, outputs = latest_inputs_and_outputs(
+        nb_file, fmt, formats, timestamp_checker.get_and_check_timestamp, pairing_root=pairing_root
+    )
     notebook = read_pair(inputs, outputs, read_one_file)
 
     return notebook, inputs.path, outputs.path

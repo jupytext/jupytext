@@ -3,7 +3,7 @@ import jupytext
 from .combine import combine_inputs_with_outputs
 from .compare import compare
 from .formats import check_file_version, long_form_multiple_formats
-from .paired_paths import find_base_path_and_format, full_path
+from .paired_paths import check_pairing_path_containment, find_base_path_and_format, full_path
 from .pairs import PairedFilesDiffer
 
 
@@ -29,22 +29,24 @@ async def read_pair(inputs, outputs, read_one_file, must_match=False):
     return notebook
 
 
-async def write_pair(path, formats, write_one_file):
+async def write_pair(path, formats, write_one_file, *, pairing_root=None):
     """
     Call the function 'write_one_file' on each of the paired path/formats
     """
     formats = long_form_multiple_formats(formats)
     base, _ = find_base_path_and_format(path, formats)
+    destinations = [(full_path(base, fmt), fmt) for fmt in reversed(formats)]
+    if pairing_root is not None:
+        check_pairing_path_containment((alt_path for alt_path, _ in destinations), pairing_root)
 
     # Save as ipynb first
     return_value = None
     value = None
     ipynb_changed = False
-    for fmt in formats[::-1]:
+    for alt_path, fmt in destinations:
         if fmt["extension"] != ".ipynb":
             continue
 
-        alt_path = full_path(base, fmt)
         value = await write_one_file(alt_path, fmt)
         ipynb_changed = ipynb_changed or value.get("modified", False)
         if alt_path == path:
@@ -52,11 +54,10 @@ async def write_pair(path, formats, write_one_file):
 
     # And then to the other formats, in reverse order so that
     # the first format is the most recent
-    for fmt in formats[::-1]:
+    for alt_path, fmt in destinations:
         if fmt["extension"] == ".ipynb":
             continue
 
-        alt_path = full_path(base, fmt)
         if ipynb_changed:
             value = await write_one_file(alt_path, fmt, force_update_timestamp=True)
         else:

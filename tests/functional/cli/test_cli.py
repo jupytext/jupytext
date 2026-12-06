@@ -1136,8 +1136,10 @@ formats = "notebooks///ipynb,scripts///py:percent"
 
 def test_sync_script_dotdot_folder_564(tmpdir):
     """Reproduce the setting of issue #564"""
-    nb_file = tmpdir.mkdir("colabs").mkdir("colabs").join("rigid_object_tutorial.ipynb")
-    py_file = tmpdir.join("colabs").mkdir("nb_python").join("rigid_object_tutorial.py")
+    project = tmpdir.mkdir("colabs")
+    system("git", "init", "--quiet", str(project))
+    nb_file = project.mkdir("colabs").join("rigid_object_tutorial.ipynb")
+    py_file = project.mkdir("nb_python").join("rigid_object_tutorial.py")
     py_file.write("1 + 1\n")
 
     jupytext(["--set-formats", "../nb_python//py:percent,../colabs//ipynb", str(py_file)])
@@ -1146,6 +1148,33 @@ def test_sync_script_dotdot_folder_564(tmpdir):
 
     jupytext(["--sync", str(py_file)])
     jupytext(["--sync", str(nb_file)])
+
+
+@pytest.mark.parametrize("pairing_scope", ["notebook", "repository", "configuration", "working_directory"])
+def test_sync_metadata_pairing_between_sibling_directories(tmp_path, monkeypatch, pairing_scope):
+    notebooks = tmp_path / "notebooks"
+    notebooks.mkdir()
+    notebook_path = notebooks / "notebook.ipynb"
+    paired_path = tmp_path / "scripts" / "notebook.py"
+    formats = "notebooks///ipynb,scripts///py:percent"
+    write(new_notebook(metadata={"jupytext": {"formats": formats}}), notebook_path)
+    monkeypatch.chdir(tmp_path)
+
+    source = str(notebook_path)
+    if pairing_scope == "repository":
+        system("git", "init", "--quiet", str(tmp_path))
+    elif pairing_scope == "configuration":
+        (tmp_path / "jupytext.toml").write_text(f'formats = "{formats}"\n')
+    elif pairing_scope == "working_directory":
+        source = str(notebook_path.relative_to(tmp_path))
+
+    if pairing_scope == "notebook":
+        with pytest.raises(InconsistentPath, match="escapes the pairing directory"):
+            jupytext(["--sync", source])
+        assert not paired_path.exists()
+    else:
+        jupytext(["--sync", source])
+        assert paired_path.is_file()
 
 
 def test_jupytext_to_file_emits_a_warning(tmpdir):

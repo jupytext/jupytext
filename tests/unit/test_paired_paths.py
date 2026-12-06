@@ -18,6 +18,7 @@ from jupytext.paired_paths import (
     full_path,
     paired_paths,
 )
+from jupytext.sync_pairs import write_pair
 
 
 def test_simple_pair():
@@ -74,6 +75,36 @@ def test_absolute_paired_path_cannot_escape_root(os_sep, nb_file):
     with mock.patch("os.path.sep", os_sep):
         with pytest.raises(InconsistentPath, match="escapes the directory"):
             paired_paths(nb_file, "notebooks///ipynb", formats)
+
+
+def test_pairing_directory_checks_resolved_paths(tmp_path):
+    root = tmp_path / "project"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    try:
+        (root / "scripts").symlink_to(outside, target_is_directory=True)
+    except (NotImplementedError, OSError):
+        pytest.skip("Directory symlinks are unavailable")
+
+    with pytest.raises(InconsistentPath, match="escapes the pairing directory"):
+        paired_paths(str(root / "nb.ipynb"), "ipynb", "ipynb,scripts//py:percent", pairing_root=root.resolve())
+
+
+def test_write_pair_checks_all_destinations_before_writing(tmp_path):
+    notebooks = tmp_path.resolve() / "notebooks"
+    notebooks.mkdir()
+    write_one_file = mock.Mock()
+
+    with pytest.raises(InconsistentPath, match="escapes the pairing directory"):
+        write_pair(
+            str(notebooks / "nb.ipynb"),
+            "notebooks///ipynb,scripts///py:percent",
+            write_one_file,
+            pairing_root=notebooks,
+        )
+
+    write_one_file.assert_not_called()
 
 
 def test_base_path_in_tree_from_root():
