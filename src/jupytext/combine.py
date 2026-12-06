@@ -112,6 +112,11 @@ def combine_inputs_with_outputs(nb_source, nb_outputs, fmt=None):
             source_cell_metadata_filter,
             _IGNORE_CELL_METADATA,
         )
+        # Trust follows the outputs independently of the cell metadata filter.
+        if "trusted" in output_cell.metadata:
+            cell.metadata["trusted"] = output_cell.metadata["trusted"]
+        else:
+            cell.metadata.pop("trusted", None)
 
         cells.append(cell)
 

@@ -401,6 +401,9 @@ def reads(text, fmt=None, as_version=nbformat.NO_CONVERT, config=None, **kwargs)
     fmt.update(format_options)
     reader = TextNotebookConverter(fmt, config)
     notebook = reader.reads(text, **kwargs)
+    # A text file cannot establish trust for its cells.
+    for cell in notebook.cells:
+        cell.metadata.pop("trusted", None)
     rearrange_jupytext_metadata(notebook.metadata)
 
     if format_name and insert_or_test_version_number():

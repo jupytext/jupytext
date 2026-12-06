@@ -14,6 +14,19 @@ The [1.20.0 files on PyPI](https://pypi.org/project/jupytext/1.20.0/) were yanke
 Jupytext 1.19.0 builds uploaded under the wrong version number. The 1.20 series starts at 1.20.1.
 
 
+1.19.8 (2026-12-06)
+-------------------
+
+**Security**
+- Jupytext ignores cell trust flags when reading text notebooks. The contents manager preserves Jupyter's
+  trust decision for paired notebook outputs. Thanks to [fizzbeom](https://github.com/fizzbeom) for reporting
+  [GHSA-fmxp-c3h7-rvr5](https://github.com/jupytext/jupytext/security/advisories/GHSA-fmxp-c3h7-rvr5).
+
+**Fixed**
+- Preserve existing files when notebook serialization fails
+  ([#1713](https://github.com/jupytext/jupytext/issues/1713), [#1714](https://github.com/jupytext/jupytext/pull/1714)).
+
+
 1.19.7 (2026-11-21)
 -------------------
 

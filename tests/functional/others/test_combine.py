@@ -42,6 +42,19 @@ def test_combine():
     assert nb_source.cells[5].outputs == ["5"]
 
 
+@pytest.mark.parametrize("output_metadata", [{}, {"trusted": False}, {"trusted": True}])
+def test_combine_uses_trust_from_the_output_notebook(output_metadata):
+    source = new_notebook(
+        cells=[new_code_cell("1 + 1", metadata={"trusted": False, "tags": ["example"]})],
+        metadata={"jupytext": {"cell_metadata_filter": "all"}},
+    )
+    output = new_notebook(cells=[new_code_cell("1 + 1", metadata=output_metadata)])
+
+    combined = combine_inputs_with_outputs(source, output)
+
+    assert combined.cells[0].metadata == {"tags": ["example"], **output_metadata}
+
+
 @pytest.mark.asyncio
 async def test_read_text_and_combine_with_outputs(tmpdir, cm):
     tmp_ipynb = "notebook.ipynb"
