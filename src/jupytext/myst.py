@@ -15,6 +15,7 @@ from yaml.representer import SafeRepresenter
 from .cell_to_text import three_backticks_or_more
 from .languages import cell_language
 from .metadata_filter import _JUPYTER_METADATA_NAMESPACE
+from .stringparser import split_source_lines
 
 try:
     from markdown_it import MarkdownIt
@@ -198,7 +199,7 @@ def parse_directive_options(content, error_msg):
     """Parse (and validate) the directive option section."""
     options = {}
     if content.startswith("---"):
-        content = "\n".join(content.splitlines()[1:])
+        content = "\n".join(split_source_lines(content)[1:])
         match = re.search(r"^-{3,}", content, re.MULTILINE)
         if match:
             yaml_block = content[: match.start()]
@@ -212,7 +213,7 @@ def parse_directive_options(content, error_msg):
         except (yaml.parser.ParserError, yaml.scanner.ScannerError) as error:
             raise MystMetadataParsingError(error_msg + "Invalid YAML; " + str(error))
     elif content.lstrip().startswith(":"):
-        content_lines = content.splitlines()  # type: list
+        content_lines = split_source_lines(content)
         yaml_lines = []
         while content_lines:
             if not content_lines[0].lstrip().startswith(":"):
@@ -225,7 +226,7 @@ def parse_directive_options(content, error_msg):
         except (yaml.parser.ParserError, yaml.scanner.ScannerError) as error:
             raise MystMetadataParsingError(error_msg + "Invalid YAML; " + str(error))
 
-    return content.splitlines(), options
+    return split_source_lines(content), options
 
 
 def read_cell_metadata(token, cell_index):
@@ -325,7 +326,8 @@ def myst_to_notebook(
     raise_if_myst_is_not_available()
 
     tokens = get_parser().parse(text + "\n")
-    lines = text.splitlines()
+    # Match the Markdown parser's line offsets without splitting Unicode separators.
+    lines = split_source_lines(text)
     md_start_line = 0
     default_lexer = None
 
