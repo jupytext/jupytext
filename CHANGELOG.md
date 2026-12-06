@@ -52,12 +52,12 @@ Jupytext 1.19.0 builds uploaded under the wrong version number. The 1.20 series 
   ([#1687](https://github.com/jupytext/jupytext/issues/1687), [#1688](https://github.com/jupytext/jupytext/pull/1688),
   [#1702](https://github.com/jupytext/jupytext/pull/1702)).
 - When adding a final newline would be the only change to a Python source, `jupytext --sync` leaves the script
-  as saved, preventing a cursor jump in VS Code. Thanks to [@sysy007uuu](https://github.com/sysy007uuu) for
+  as saved, preventing a cursor jump in VS Code. Thanks to [sysy007uuu](https://github.com/sysy007uuu) for
   reporting the issue and [Victor Negîrneac](https://github.com/caenrigen) for tracing it to Jupytext
   ([Jupytext Sync #42](https://github.com/caenrigen/vscode-jupytext-sync/issues/42),
   [#1705](https://github.com/jupytext/jupytext/pull/1705)).
 - MyST round trips preserve syntax highlighting for cells that use recognized IPython language magics. Other
-  magics such as `%%script` and `%%spark` keep the notebook lexer. Thanks to [Ilya Khalafi](https://github.com/IlyaKhalafi)
+  magics such as `%%script` and `%%spark` keep the notebook lexer. Thanks to [ILYA Khalafi](https://github.com/IlyaKhalafi)
   for the PR ([#1396](https://github.com/jupytext/jupytext/issues/1396), [#1680](https://github.com/jupytext/jupytext/pull/1680)).
 - Light scripts with default cell markers round-trip magics in cells written in another language, such as
   `%%bash` in a Python notebook. Thanks to [Surya S](https://github.com/imsurya26) for the PR
@@ -303,7 +303,7 @@ Jupytext 1.19.0 builds uploaded under the wrong version number. The 1.20 series 
 **Fixed**
 - The Jupytext CLI now detects if a file it has read or consulted has been modified while it was processing it. That can happen in the context of the [Jupytext Sync](https://marketplace.visualstudio.com/items?itemName=caenrigen.jupytext-sync) extension for VS Code ([#1411](https://github.com/mwouts/jupytext/issues/1411), [vscode-jupytext-sync-#12](https://github.com/caenrigen/vscode-jupytext-sync/issues/12)). When such a synchronous modification is detected, Jupytext now raises an error. Many thanks to [Anne Archibald](https://github.com/aarchiba) for reporting the issue and preparing an inspiring PR ([#1417](https://github.com/mwouts/jupytext/pull/1417)).
 - We don't import `notebook` when `jupyter_server` is available ([#1436](https://github.com/mwouts/jupytext/issues/1436))
-- Jupytext now supports more characters in the cell metadata keys, to improve compatibility with `jupyterlab-slideshow` ([#1441](https://github.com/mwouts/jupytext/issues/1441)). Thanks to [Nicolas Thierry](https://github.com/nthiery) for this fix.
+- Jupytext now supports more characters in the cell metadata keys, to improve compatibility with `jupyterlab-slideshow` ([#1441](https://github.com/mwouts/jupytext/issues/1441)). Thanks to [Nicolas M. Thiéry](https://github.com/nthiery) for this fix.
 - The function `find_jupytext_configuration_file` now works with relative directories ([#1440](https://github.com/mwouts/jupytext/issues/1440)). This fix was contributed by [Thierry Parmentelat](https://github.com/parmentelat).
 - We have fixed a parsing error for R Markdown files ([#1429](https://github.com/mwouts/jupytext/issues/1429))
 - We have fixed a parsing error when the first cell of the notebook contains a YAML header that is not a dict ([#1444](https://github.com/mwouts/jupytext/issues/1444))
@@ -359,7 +359,7 @@ formats for a given notebook ([#1419](https://github.com/mwouts/jupytext/issues/
 
 
 **Changed**
-- Jupytext's default contents manager is now derived from the asynchronous AsyncLargeFileManager. Thanks to [Darshan Poudel](https://github.com/Darshan808) for making this finally happen ([#1328](https://github.com/mwouts/jupytext/pull/1328))!
+- Jupytext's default contents manager is now derived from the asynchronous AsyncLargeFileManager. Thanks to [Darshan Paudyal](https://github.com/Darshan808) for making this finally happen ([#1328](https://github.com/mwouts/jupytext/pull/1328))!
 - The [percent format](https://jupytext.readthedocs.io/en/latest/formats-scripts.html#the-percent-format) is now the default format for scripts. If you run `jupytext --to py notebook.ipynb` you now get a `py:percent` script (use `--to py:light` for the light format) [#1201](https://github.com/mwouts/jupytext/pull/1201)
 - The `rst2md` conversion now works with `sphinx-gallery>=0.8`. Thanks to [Thomas J. Fan](https://github.com/thomasjpfan) for fixing this! ([#1334](https://github.com/mwouts/jupytext/pull/1334))
 - We have updated the JupyterLab extension dependencies ([#1300](https://github.com/mwouts/jupytext/pull/1300), [#1355](https://github.com/mwouts/jupytext/pull/1355), [#1360](https://github.com/mwouts/jupytext/pull/1360)). Thanks to [Mahendra Paipuri](https://github.com/mahendrapaipuri) for these PRs!
@@ -388,7 +388,7 @@ We have updated the dependencies of the JupyterLab extension to address [securit
 - We fixed a "File Changed" warning when saving notebooks ([#1301](https://github.com/mwouts/jupytext/issues/1301))
 
 **Changed**
-- The original file name is easier to infer from the tmp file name in pre-commit hooks ([#1289](https://github.com/mwouts/jupytext/issues/1289)) - thanks to [Lunin Leonid](https://github.com/lrlunin) for making this change.
+- The original file name is easier to infer from the tmp file name in pre-commit hooks ([#1289](https://github.com/mwouts/jupytext/issues/1289)) - thanks to [Leonid Lunin](https://github.com/lrlunin) for making this change.
 
 
 1.16.5 (2024-12-15)
@@ -456,7 +456,7 @@ might now add a Markdown cell to the notebook ([#1255](https://github.com/mwouts
 -------------------
 
 **Changed**
-- The CI has been updated. Thanks to [Christian Le](https://github.com/LecrisUT) for taking care of this! ([#1190](https://github.com/mwouts/jupytext/issues/1190), [#1204](https://github.com/mwouts/jupytext/issues/1204))
+- The CI has been updated. Thanks to [Cristian Le](https://github.com/LecrisUT) for taking care of this! ([#1190](https://github.com/mwouts/jupytext/issues/1190), [#1204](https://github.com/mwouts/jupytext/issues/1204))
 
 **Fixed**
 - Fixed an issue about unpairing notebooks from the Jupytext Menu ([#1197](https://github.com/mwouts/jupytext/issues/1197))
@@ -510,7 +510,7 @@ might now add a Markdown cell to the notebook ([#1255](https://github.com/mwouts
 -------------------
 
 **Changed**
-- We have updated the GitHub workflows - thanks to Matthew Feickert and to Cristian Le for their help on this subject ([#1037](https://github.com/mwouts/jupytext/issues/1037))
+- We have updated the GitHub workflows - thanks to [Matthew Feickert](https://github.com/matthewfeickert) and to [Cristian Le](https://github.com/LecrisUT) for their help on this subject ([#1037](https://github.com/mwouts/jupytext/issues/1037))
 - We have removed the upper bound on `markdown-it-py<3`. Now we test Jupytext with `markdown-it-py` in versions `2.x` and `3.x` on the CI ([#1075](https://github.com/mwouts/jupytext/issues/1075))
 
 **Fixed**
@@ -577,7 +577,7 @@ extension for Jupytext is not compatible with JupyterLab 4 yet ([#1054](https://
 - The CI uses Python 3.9 rather than 3.7 when testing conda environments
 
 **Added**
-- Gnuplot is now supported ([#998](https://github.com/mwouts/jupytext/issues/998)) - thanks to [razimantv](https://github.com/razimantv) for this contribution
+- Gnuplot is now supported ([#998](https://github.com/mwouts/jupytext/issues/998)) - thanks to [Raziman T V](https://github.com/razimantv) for this contribution
 - We now test Jupytext against Python 3.6 to 3.11 on the CI
 - We have added a test to document how to use the folder and prefix matching when pairing notebooks ([#974](https://github.com/mwouts/jupytext/issues/974))
 
@@ -597,7 +597,7 @@ after reloading the notebook in Jupyter ([#978](https://github.com/mwouts/jupyte
 - The Jupytext configuration file has a new option `cm_config_log_level` that defaults to `info_if_changed`.
 With that value, the contents manager will log a line regarding the configuration file used only when the
 config file is not the same as the one previously used ([#959](https://github.com/mwouts/jupytext/issues/959)) -
-many thanks to R.C. Thomas for suggesting this and thoughtfully testing the patch.
+many thanks to [R. C. Thomas](https://github.com/rcthomas) for suggesting this and thoughtfully testing the patch.
 - Hidden configuration files like `.jupytext.toml` or `.jupytext.py` are now ignored by Jupytext's contents manager
 when `allow_hidden=False` (that option was introduced in `jupyter_server==2.0.0a1`) ([#964](https://github.com/mwouts/jupytext/issues/964)).
 - We have changed `jupytext --set-formats` to make it more similar to `jupytext --sync`. Now `--set-formats` will not
@@ -635,7 +635,7 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 - We made sure that commands like `cat notebook.md | jupytext --execute` work ([#908](https://github.com/mwouts/jupytext/issues/908))
 
 **Added**
-- Added Haskell as supported language ([#909](https://github.com/mwouts/jupytext/issues/909)) - thanks to [codeweber](https://github.com/codeweber) for this contribution
+- Added Haskell as supported language ([#909](https://github.com/mwouts/jupytext/issues/909)) - thanks to [Dean Horton](https://github.com/codeweber) for this contribution
 
 **Changed**
 - We have updated the pre-commit hooks and in particular we switched to the first stable version of `black==22.1.0`.
@@ -719,8 +719,8 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 
 **Added**
 - Jupytext supports Quarto notebooks (with `.qmd` extension) ([#837](https://github.com/mwouts/jupytext/issues/837))
-- Jupytext can be configured through the `pyproject.toml` file. Thanks to Robin Brown for this contribution! ([#828](https://github.com/mwouts/jupytext/issues/828))
-- Jupytext now supports OCaml files with `.ml` extension. Thanks to Quentin Fortier for getting this started ([#832](https://github.com/mwouts/jupytext/issues/832))
+- Jupytext can be configured through the `pyproject.toml` file. Thanks to [Robin Brown](https://github.com/birdcolour) for this contribution! ([#828](https://github.com/mwouts/jupytext/issues/828))
+- Jupytext now supports OCaml files with `.ml` extension. Thanks to [Quentin Fortier](https://github.com/fortierq) for getting this started ([#832](https://github.com/mwouts/jupytext/issues/832))
 
 **Fixed**
 - Added more test to make sure that notebooks can be trusted. In practice, notebooks could not be trusted in JupyterLab<3.0.13 because of the absence of cell ids ([#826](https://github.com/mwouts/jupytext/issues/826))
@@ -730,7 +730,7 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 -------------------
 
 **Fixed**
-- Fixed typos revealed by `codespell` - thanks to @hectormz for this contribution ([#829](https://github.com/mwouts/jupytext/issues/829))
+- Fixed typos revealed by `codespell` - thanks to [Hector Munoz](https://github.com/hectormz) for this contribution ([#829](https://github.com/mwouts/jupytext/issues/829))
 - We updated the dependencies of the `jupyterlab-jupytext` extension to address several security issues ([#842](https://github.com/mwouts/jupytext/issues/842)) ([#843](https://github.com/mwouts/jupytext/issues/843))
 - The Jupytext dev environment (`requirements-dev.txt`) now uses `jupyterlab==3.0.17` rather than `3.0.0` because of another security issue ([#839](https://github.com/mwouts/jupytext/issues/839))
 
@@ -769,7 +769,7 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 
 **Changed**
 - Jupytext's dependency markdown-it-py is now in v1 ([#769](https://github.com/mwouts/jupytext/issues/769))
-- The optional argument `fmt` in `jupytext.reads` now has the default value `None` - thanks to Yuvi Panda ([#763](https://github.com/mwouts/jupytext/issues/763))
+- The optional argument `fmt` in `jupytext.reads` now has the default value `None` - thanks to [Yuvi Panda](https://github.com/yuvipanda) ([#763](https://github.com/mwouts/jupytext/issues/763))
 
 **Fixed**
 - All text files are opened with an explicit `utf-8` encoding ([#770](https://github.com/mwouts/jupytext/issues/770))
@@ -811,16 +811,16 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 -------------------
 
 **Fixed**
-- We have adjusted the `MANIFEST.in` file to exclude the `node_modules` but still include the JupyterLab extension that was missing in the `.tar.gz` (and conda) package in v1.10.1. Many thanks to Martin Renou for providing the fix at ([#741](https://github.com/mwouts/jupytext/issues/741))
+- We have adjusted the `MANIFEST.in` file to exclude the `node_modules` but still include the JupyterLab extension that was missing in the `.tar.gz` (and conda) package in v1.10.1. Many thanks to [Martin Renou](https://github.com/martinRenou) for providing the fix at ([#741](https://github.com/mwouts/jupytext/issues/741))
 
 
 1.10.1 (2021-02-11)
 -------------------
 
 **Added**
-- The recursive glob pattern `**/*.ipynb` is now supported by Jupytext - Thanks to Banst for this contribution ([#731](https://github.com/mwouts/jupytext/issues/731))
-- Sage notebooks are supported. They can be converted to `.sage` and `.md` files and back. Thanks to Lars Franke for suggesting this! ([#727](https://github.com/mwouts/jupytext/issues/727))
-- Jupytext is also accessible with `python -m jupytext`. Thanks to Matthew Brett for his PR! ([#739](https://github.com/mwouts/jupytext/issues/739))
+- The recursive glob pattern `**/*.ipynb` is now supported by Jupytext - Thanks to [Banst](https://github.com/b4nst) for this contribution ([#731](https://github.com/mwouts/jupytext/issues/731))
+- Sage notebooks are supported. They can be converted to `.sage` and `.md` files and back. Thanks to [Lars Franke](https://github.com/frcl) for suggesting this! ([#727](https://github.com/mwouts/jupytext/issues/727))
+- Jupytext is also accessible with `python -m jupytext`. Thanks to [Matthew Brett](https://github.com/matthew-brett) for his PR! ([#739](https://github.com/mwouts/jupytext/issues/739))
 
 **Changed**
 - We have tested Jupytext with the new cell ids introduced in `nbformat>=5.1.0`. Cell ids are preserved by the `--sync` and `--update` command. So we removed the constraint on the version of `nbformat` ([#735](https://github.com/mwouts/jupytext/issues/735)).
@@ -833,7 +833,7 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 -------------------
 
 **Added**
-- Jupytext has a pre-commit hook! Many thanks to John Paton and Aaron Gokaslan for making this happen ([#698](https://github.com/mwouts/jupytext/issues/698))
+- Jupytext has a pre-commit hook! Many thanks to [John Paton](https://github.com/JohnPaton) and [Aaron Gokaslan](https://github.com/Skylion007) for making this happen ([#698](https://github.com/mwouts/jupytext/issues/698))
 - Jupytext CLI will not rewrite files that don't change ([#698](https://github.com/mwouts/jupytext/issues/698)).
 - If you want to see the diff for changed files, use the new `--diff` option ([#722](https://github.com/mwouts/jupytext/issues/722))
 - We have added `isort` and `autoflake8` to the `pre-commit` configuration file used for developing the Jupytext project ([#709](https://github.com/mwouts/jupytext/issues/709))
@@ -860,7 +860,7 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 ------------------
 
 **Changed**
-- The Jupytext extension for JupyterLab is compatible with JupyterLab 3.0, thanks to Martin Renou's awesome contribution ([#683](https://github.com/mwouts/jupytext/pull/683)).
+- The Jupytext extension for JupyterLab is compatible with JupyterLab 3.0, thanks to [Martin Renou](https://github.com/martinRenou)'s awesome contribution ([#683](https://github.com/mwouts/jupytext/pull/683)).
 
 
 1.8.2 (2021-01-04)
@@ -896,7 +896,7 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 ------------------
 
 **Changed**
-- Jupytext's contents manager uses the parent CM's `get` and `save` methods to read and save text files, and explicitly calls `jupytext.reads` and `jupytext.writes` to do the conversion. We don't use `mock` nor internal parent methods any more. Thanks to Max Klein for helping making this work! ([#634](https://github.com/mwouts/jupytext/issues/634), [#635](https://github.com/mwouts/jupytext/issues/635))
+- Jupytext's contents manager uses the parent CM's `get` and `save` methods to read and save text files, and explicitly calls `jupytext.reads` and `jupytext.writes` to do the conversion. We don't use `mock` nor internal parent methods any more. Thanks to [Max Klein](https://github.com/telamonian) for helping making this work! ([#634](https://github.com/mwouts/jupytext/issues/634), [#635](https://github.com/mwouts/jupytext/issues/635))
 - Thanks to the above, Jupytext can work on top of contents manager that don't derive from `FileContentsManager`, and in particular it works with `jupyterfs` ([#618](https://github.com/mwouts/jupytext/issues/618))
 - The documentation was reorganized. `README.md` was simplified and now includes many links to the documentation.
 - The documentation now uses `myst_parser` rather than `recommonmark`. And we use `conda` on RTD ([#650](https://github.com/mwouts/jupytext/issues/650), [#652](https://github.com/mwouts/jupytext/issues/652))
@@ -910,7 +910,7 @@ a configuration file ([#967](https://github.com/mwouts/jupytext/issues/967))
 - Configuration errors are reported in the console and/or in Jupyter ([#613](https://github.com/mwouts/jupytext/issues/613))
 - Jupytext's Contents Manager internal errors are logged on the console, and trigger an HTTP Error 500 ([#638](https://github.com/mwouts/jupytext/issues/638))
 - The GitHub actions run on both push events and pull requests, and duplicate jobs are skipped ([#605](https://github.com/mwouts/jupytext/issues/605))
-- Jupytext has a `tox.ini` file, thanks to Chris Sewell ([#605](https://github.com/mwouts/jupytext/issues/605))
+- Jupytext has a `tox.ini` file, thanks to [Chris Sewell](https://github.com/chrisjsewell) ([#605](https://github.com/mwouts/jupytext/issues/605))
 - Jupytext is tested against Python 3.9
 - The `execution` cell metadata is now filtered by default ([#656](https://github.com/mwouts/jupytext/issues/656))
 
@@ -942,7 +942,7 @@ of R Markdown notebooks as a raw cell in Jupyter ([#415](https://github.com/mwou
 
 **Changed**
 - Jupytext now depends on `markdown-it-py` (Python 3.6 and above) and always features the MyST-Markdown format,
-thanks to Chris Sewell ([#591](https://github.com/mwouts/jupytext/issues/591))
+thanks to [Chris Sewell](https://github.com/chrisjsewell) ([#591](https://github.com/mwouts/jupytext/issues/591))
 - The `md:myst` and `md:pandoc` are always included in the Jupytext formats, and an informative runtime
 error will occur if the required dependencies, resp. `markdown-it-py` and `pandoc`, are not installed. ([#556](https://github.com/mwouts/jupytext/issues/556))
 - The `# %%` cell marker has the same indentation as the first line in the cell ([#562](https://github.com/mwouts/jupytext/issues/562))
@@ -952,7 +952,7 @@ error will occur if the required dependencies, resp. `markdown-it-py` and `pando
 **Fixed**
 - Only scripts can have an encoding comment, not Markdown or R Markdown files ([#576](https://github.com/mwouts/jupytext/issues/576))
 - Spaces in `--pipe` commands are supported ([#562](https://github.com/mwouts/jupytext/issues/562))
-- Bash commands starting with special characters are now correctly detected, thanks to Aaron Gokaslan ([#587](https://github.com/mwouts/jupytext/issues/587))
+- Bash commands starting with special characters are now correctly detected, thanks to [Aaron Gokaslan](https://github.com/Skylion007) ([#587](https://github.com/mwouts/jupytext/issues/587))
 - MyST Markdown files are recognized as such even if MyST-Markdown is not available ([#556](https://github.com/mwouts/jupytext/issues/556))
 - Build JupyterLab with `dev-build=False` and `minimize=False` on mybinder to avoid build errors
 - Configured coverage targets in `codecov.yml`
@@ -986,9 +986,9 @@ error will occur if the required dependencies, resp. `markdown-it-py` and `pando
 - Jupytext can use a local or global [configuration file](https://github.com/mwouts/jupytext/blob/main/docs/config.md) ([#508](https://github.com/mwouts/jupytext/issues/508))
 - Jupytext can pair notebooks in trees. Use e.g. `notebooks///ipynb,scripts///py:percent` if you want to replicate the tree of notebooks under `notebooks` in a folder named `scripts` ([#424](https://github.com/mwouts/jupytext/issues/424))
 - The extension for Jupyter Notebook has a _New Text Notebook_ menu that creates text-only notebooks ([#443](https://github.com/mwouts/jupytext/issues/443))
-- Groovy and Java are now supported, thanks to Przemek Wesołek ([#500](https://github.com/mwouts/jupytext/issues/500))
-- The Coconut language is also supported, thanks to Thurston Sexton ([#532](https://github.com/mwouts/jupytext/issues/532))
-- Resource files with `.resource` extension from the Robot Framework are supported, thanks to Hiski Valli ([#535](https://github.com/mwouts/jupytext/issues/535))
+- Groovy and Java are now supported, thanks to [Przemek Wesołek](https://github.com/jest) ([#500](https://github.com/mwouts/jupytext/issues/500))
+- The Coconut language is also supported, thanks to [Rachael Sexton](https://github.com/rtbs-dev) ([#532](https://github.com/mwouts/jupytext/issues/532))
+- Resource files with `.resource` extension from the Robot Framework are supported, thanks to [Hiski Valli](https://github.com/HiskiRobo) ([#535](https://github.com/mwouts/jupytext/issues/535))
 - Jupytext is tested in `pip` and `conda` environments, on Linux, Mac OS and Windows, using Github actions ([#487](https://github.com/mwouts/jupytext/issues/487))
 - Jupytext uses pre-commit checks and automatic reformatting with `pre-commit`, `black` and `flake8` ([#483](https://github.com/mwouts/jupytext/issues/483))
 - Documentation improvements:
@@ -1023,8 +1023,8 @@ error will occur if the required dependencies, resp. `markdown-it-py` and `pando
 ------------------
 
 **Added**
-- Script of script (SoS) notebooks are now supported. Thanks to Thomas Pernet-coudrier for contributing the sample notebook ([#453](https://github.com/mwouts/jupytext/issues/453)).
-- New MyST Markdown format (`md:myst`), developed by the [ExecutableBookProject](https://github.com/ExecutableBookProject) team. Read more about the MyST Markdown format in the [documentation](https://jupytext.readthedocs.io/en/latest/formats.html#myst-markdown). And many thanks to Chris Sewell for contributing the actual implementation! ([#447](https://github.com/mwouts/jupytext/issues/447) [#456](https://github.com/mwouts/jupytext/issues/456) [#458](https://github.com/mwouts/jupytext/issues/458))
+- Script of script (SoS) notebooks are now supported. Thanks to [Thomas Pernet-coudrier](https://github.com/thomaspernet) for contributing the sample notebook ([#453](https://github.com/mwouts/jupytext/issues/453)).
+- New MyST Markdown format (`md:myst`), developed by the [ExecutableBookProject](https://github.com/ExecutableBookProject) team. Read more about the MyST Markdown format in the [documentation](https://jupytext.readthedocs.io/en/latest/formats.html#myst-markdown). And many thanks to [Chris Sewell](https://github.com/chrisjsewell) for contributing the actual implementation! ([#447](https://github.com/mwouts/jupytext/issues/447) [#456](https://github.com/mwouts/jupytext/issues/456) [#458](https://github.com/mwouts/jupytext/issues/458))
 
 **Fixed**
 - When using `jupytext --pipe cmd`, the output of `cmd` should not appear in the terminal ([#432](https://github.com/mwouts/jupytext/issues/432))
@@ -1034,7 +1034,7 @@ error will occur if the required dependencies, resp. `markdown-it-py` and `pando
 ------------------
 
 **Changed**
-- The new jupyterlab extension (in version 1.2.0) is compatible with JupyterLab 2.0. Many thanks to Jean Helie! ([#449](https://github.com/mwouts/jupytext/issues/449))
+- The new jupyterlab extension (in version 1.2.0) is compatible with JupyterLab 2.0. Many thanks to [Jean Helie](https://github.com/jhelie)! ([#449](https://github.com/mwouts/jupytext/issues/449))
 - It is not compatible with JupyterLab 1.x anymore. If you wish, you can install manually the previous version of the extension with `jupyter labextension install jupyterlab-jupytext@1.1.1`.
 
 **Fixed**
@@ -1056,7 +1056,7 @@ error will occur if the required dependencies, resp. `markdown-it-py` and `pando
 
 **Fixed**
 - `jupytext --to script *.ipynb` now computes the script extension for each notebook ([#428](https://github.com/mwouts/jupytext/issues/428))
-- Fix shebang handling for languages with non-# comments, by Jonas Bushart ([#434](https://github.com/mwouts/jupytext/issues/434))
+- Fix shebang handling for languages with non-# comments, by [Jonas Bushart](https://github.com/jonasbb) ([#434](https://github.com/mwouts/jupytext/issues/434))
 - Indented bash commands are now commented out ([#437](https://github.com/mwouts/jupytext/issues/437))
 - The main formats are documented in `jupytext --help` ([#426](https://github.com/mwouts/jupytext/issues/426), [#433](https://github.com/mwouts/jupytext/issues/433))
 
@@ -1065,7 +1065,7 @@ error will occur if the required dependencies, resp. `markdown-it-py` and `pando
 ------------------
 
 **Added**
-- Jupytext has a logo! Many thanks to Kyle Kelley for contributing the actual logo ([#423](https://github.com/mwouts/jupytext/issues/423)), and to Chris Holdgraf for suggesting this ([#260](https://github.com/mwouts/jupytext/issues/260)).
+- Jupytext has a logo! Many thanks to [Kyle Kelley](https://github.com/rgbkrk) for contributing the actual logo ([#423](https://github.com/mwouts/jupytext/issues/423)), and to [Chris Holdgraf](https://github.com/choldgraf) for suggesting this ([#260](https://github.com/mwouts/jupytext/issues/260)).
 - Nested metadata filtering is now supported! You can use this to rid of `jupytext_version` if you wish ([#416](https://github.com/mwouts/jupytext/issues/416)).
 
 **Fixed**
@@ -1089,8 +1089,8 @@ error will occur if the required dependencies, resp. `markdown-it-py` and `pando
 - The `normarker` format replaces the one previously named `bare`.
 
 **Fixed**
-- Multiline strings are now accepted in the YAML header ([#404](https://github.com/mwouts/jupytext/issues/404)). Fix contributed by ZHUO Qiang ([#405](https://github.com/mwouts/jupytext/issues/405)).
-- Fixed the instructions on how to use multiline comments for all Markdown cells in the py:percent format, by ZHUO Qiang  ([#403](https://github.com/mwouts/jupytext/issues/403)).
+- Multiline strings are now accepted in the YAML header ([#404](https://github.com/mwouts/jupytext/issues/404)). Fix contributed by [ZHUO Qiang](https://github.com/zhuoqiang) ([#405](https://github.com/mwouts/jupytext/issues/405)).
+- Fixed the instructions on how to use multiline comments for all Markdown cells in the py:percent format, by [ZHUO Qiang](https://github.com/zhuoqiang)  ([#403](https://github.com/mwouts/jupytext/issues/403)).
 - Added `cd` to the list of magic commands.
 - Do not read paired files when `--set-formats` is being used (fixes [#399](https://github.com/mwouts/jupytext/issues/399)).
 
@@ -1119,8 +1119,8 @@ See also [What's new in Jupytext 1.3?](https://gist.github.com/mwouts/724efe5e00
 - `jupytext --check pytest notebook.ipynb` can be used to run test functions in a notebook ([#286](https://github.com/mwouts/jupytext/issues/286))
 - `jupytext --check` and `jupytext --pipe` can run commands that only operate on files: when `{}` is found in the text of the command, `jupytext` saves the text representation of the notebook in a temp file, and replaces `{}` with the name of that file before executing the command. ([#286](https://github.com/mwouts/jupytext/issues/286))
 - Documented how to sync notebooks in a pre-commit hook ([#338](https://github.com/mwouts/jupytext/issues/338))
-- Added support for Rust/Evxcr, by Jonas Bushart ([#351](https://github.com/mwouts/jupytext/issues/351))
-- Added support for [Robot Framework](https://robots-from-jupyter.github.io/), by Asko Soukka ([#378](https://github.com/mwouts/jupytext/issues/378))
+- Added support for Rust/Evxcr, by [Jonas Bushart](https://github.com/jonasbb) ([#351](https://github.com/mwouts/jupytext/issues/351))
+- Added support for [Robot Framework](https://robots-from-jupyter.github.io/), by [Asko Soukka](https://github.com/datakurre) ([#378](https://github.com/mwouts/jupytext/issues/378))
 - Added support for PowerShell ([#349](https://github.com/mwouts/jupytext/issues/349))
 
 **Changed**
@@ -1222,8 +1222,8 @@ with `jupyter labextension install jupyterlab-jupytext@0.19` ([#276](https://git
 
 **Added**
 
-- Added support for Scala notebook, by Tobias Frischholz ([#253](https://github.com/mwouts/jupytext/issues/253))
-- Added a getting started notebook for jupytext (and Binder), by Chris Holdgraf ([#257](https://github.com/mwouts/jupytext/issues/257))
+- Added support for Scala notebook, by [Tobias Frischholz](https://github.com/Freshwood) ([#253](https://github.com/mwouts/jupytext/issues/253))
+- Added a getting started notebook for jupytext (and Binder), by [Chris Holdgraf](https://github.com/choldgraf) ([#257](https://github.com/mwouts/jupytext/issues/257))
 - The Markdown and R Markdown representations are now tested for all the languages
 - The Jupytext notebook extension also works when the notebook is a text file ([#213](https://github.com/mwouts/jupytext/issues/213))
 
@@ -1240,7 +1240,7 @@ with `jupyter labextension install jupyterlab-jupytext@0.19` ([#276](https://git
 
 **Added**
 
-- Jupytext now supports Javascript and Typescript, thanks to Hatem Hosny ([#250](https://github.com/mwouts/jupytext/issues/250))
+- Jupytext now supports Javascript and Typescript, thanks to [Hatem Hosny](https://github.com/hatemhosny) ([#250](https://github.com/mwouts/jupytext/issues/250))
 - Jupytext works with Python 3.8 as well
 
 **Fixed**
@@ -1263,7 +1263,7 @@ with `jupyter labextension install jupyterlab-jupytext@0.19` ([#276](https://git
 
 - New argument `--set-kernel` in Jupytext command line ([#230](https://github.com/mwouts/jupytext/issues/230))
 - Jupytext now accepts `--to script` or `--to auto` ([#240](https://github.com/mwouts/jupytext/issues/240))
-- Jupytext now has a real Sphinx documentation on [readthedocs](https://jupytext.readthedocs.io/en/latest), thanks to Chris Holdgraf ([#237](https://github.com/mwouts/jupytext/issues/237))
+- Jupytext now has a real Sphinx documentation on [readthedocs](https://jupytext.readthedocs.io/en/latest), thanks to [Chris Holdgraf](https://github.com/choldgraf) ([#237](https://github.com/mwouts/jupytext/issues/237))
 
 **Fixed**
 
@@ -1736,7 +1736,7 @@ with `jupyter labextension install jupyterlab-jupytext@0.19` ([#276](https://git
 
 **Added**
 
-- Outputs of existing `.ipynb` versions are combined with matching inputs of R markdown version, as suggested by @grst ([#12](https://github.com/mwouts/jupytext/issues/12))
+- Outputs of existing `.ipynb` versions are combined with matching inputs of R markdown version, as suggested by [Gregor Sturm](https://github.com/grst) ([#12](https://github.com/mwouts/jupytext/issues/12))
 
 **Fixed**
 
