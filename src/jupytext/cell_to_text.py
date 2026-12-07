@@ -248,7 +248,12 @@ class MarkdownCellExporter(BaseCellExporter):
                 cell, pos = self.cell_reader(self.fmt).read(self.source)
                 protect = pos < len(self.source) or cell.cell_type != self.cell_type
             if protect:
-                return self.html_comment(self.metadata, self.metadata.pop("region_name", "region"))
+                region_name = self.metadata.pop("region_name", "region")
+                metadata = self.metadata
+                # Bare attributes and unparsed fragments retain their text order.
+                if "incorrectly_encoded_metadata" not in metadata and all(value is not None for value in metadata.values()):
+                    metadata = dict(sorted(metadata.items()))
+                return self.html_comment(metadata, region_name)
             return self.source
 
         return self.code_to_text()

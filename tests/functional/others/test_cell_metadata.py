@@ -1,5 +1,5 @@
 import pytest
-from nbformat.v4.nbbase import new_code_cell, new_markdown_cell
+from nbformat.v4.nbbase import new_code_cell, new_markdown_cell, new_notebook
 
 import jupytext
 from jupytext.cell_metadata import (
@@ -197,6 +197,32 @@ def test_attribute_metadata_order_round_trip(metadata):
         assert nb.cells[0].metadata[".bar"] is None
         converted = jupytext.writes(nb, "md")
         assert converted == markdown
+
+
+@pytest.mark.parametrize("fmt", ["md", "Rmd"])
+@pytest.mark.parametrize("plain_json", [False, True])
+def test_markdown_region_metadata_assignments_have_stable_order(fmt, plain_json):
+    metadata = {"editable": True, "slideshow": {"slide_type": ""}, "tags": ["second", "first"]}
+    reversed_metadata = dict(reversed(tuple(metadata.items())))
+
+    def write(cell_metadata):
+        cell = new_markdown_cell("A Markdown cell", metadata=cell_metadata)
+        notebook = new_notebook(
+            cells=[cell], metadata={"jupytext": {"cell_metadata_filter": "all", "cell_metadata_json": plain_json}}
+        )
+        return jupytext.writes(notebook, fmt)
+
+    text = write(metadata)
+    assert ('<!-- #region {"editable"' if plain_json else "<!-- #region editable=") in text
+    assert write(reversed_metadata) == text
+    assert jupytext.reads(text, fmt).cells[0].metadata == metadata
+
+
+def test_markdown_region_keeps_unparsed_metadata_in_place():
+    markdown = "<!-- #region legacy=unquoted editable=true -->\nA Markdown cell\n<!-- #endregion -->\n"
+    notebook = jupytext.reads(markdown, "md")
+    assert notebook.cells[0].metadata["editable"] is True
+    assert jupytext.writes(notebook, "md") == markdown
 
 
 def test_values_with_equal_signs_inside(text='python string="value=5"', value=("python", {"string": "value=5"})):
