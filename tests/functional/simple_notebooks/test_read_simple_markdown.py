@@ -1,9 +1,11 @@
+import pytest
 from nbformat.v4.nbbase import (
     new_code_cell,
     new_markdown_cell,
     new_notebook,
     new_raw_cell,
 )
+from yaml.reader import ReaderError
 
 import jupytext
 from jupytext.combine import combine_inputs_with_outputs
@@ -88,6 +90,59 @@ And the same markdown cell continues"""
 
     markdown2 = jupytext.writes(nb, "md")
     compare(markdown2, markdown)
+
+
+def test_read_markdown_with_control_character_after_front_matter():
+    header = "---\ntitle: Example\n---"
+    source = "before\x07after"
+    nb = jupytext.reads(f"{header}\n\n{source}\n", "md")
+
+    front_matter, body = nb.cells
+    assert front_matter.cell_type == "raw"
+    assert front_matter.source == header
+    assert body.cell_type == "markdown"
+    assert body.source == source
+
+
+def test_control_character_in_front_matter_raises():
+    with pytest.raises(ReaderError, match="unacceptable character #x000c"):
+        jupytext.reads("---\ntitle: before\fafter\n---\n\nBody\n", "md")
+
+
+@pytest.mark.parametrize("dashes", ["  ---", "----"])
+def test_dashes_inside_markdown_front_matter(dashes):
+    header = f'---\ntitle: "before\n{dashes}\n  after"\n---'
+    nb = jupytext.reads(f"{header}\n\nBody\n", "md")
+    assert nb.cells[0].source == header
+    assert nb.cells[1].source == "Body"
+
+
+def test_control_character_in_multiline_yaml_value_raises():
+    with pytest.raises(ReaderError, match="unacceptable character #x0007"):
+        jupytext.reads("---\ntitle: |\n  before\n  ---\n  after\x07\n---\n\nBody\n", "md")
+
+
+@pytest.mark.parametrize("fmt", ["md", None])
+def test_multiline_yaml_before_explicit_markdown_format(fmt):
+    text = """---
+title: !static SiteTitle
+description: |
+  Notes
+  ---
+  More notes
+jupyter:
+  jupytext:
+    text_representation: {extension: .md, format_name: markdown}
+  example: keep
+---
+
+~~~{code-cell} python
+x = 1
+~~~
+"""
+    nb = jupytext.reads(text, fmt)
+    assert nb.metadata["example"] == "keep"
+    assert [c.cell_type for c in nb.cells] == ["raw", "markdown"]
 
 
 def test_read_md_and_markdown_regions(

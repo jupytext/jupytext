@@ -388,7 +388,7 @@ def reads(text, fmt=None, as_version=nbformat.NO_CONVERT, config=None, **kwargs)
             )
         return nb
 
-    format_name = read_format_from_metadata(text, ext) or fmt.get("format_name")
+    format_name = read_format_from_metadata(text, ext, fmt.get("format_name")) or fmt.get("format_name")
 
     if format_name:
         format_options = {}
