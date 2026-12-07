@@ -1210,3 +1210,12 @@ def test_magic_in_other_language_cell_keeps_custom_light_cell_boundaries(cell_ma
     script = jupytext.writes(nb, "py:light")
     restored = jupytext.reads(script, "py:light")
     assert [cell.source for cell in restored.cells] == ["%%bash\n# %pwd\necho done"]
+
+
+@pytest.mark.parametrize("metadata", [{}, {"key": "value"}])
+@pytest.mark.parametrize("source", ["+ item 1\n+ item 2", "+", "Text\n\n+ item", "Text\n# + title"])
+def test_markdown_cell_with_lines_starting_with_plus_round_trips_in_light_format(source, metadata):
+    """Markdown lines that start with '+' look like a light cell marker once commented"""
+    nb = new_notebook(cells=[new_markdown_cell(source, metadata=metadata), new_code_cell("x = 1")])
+    text = jupytext.writes(nb, "py:light")
+    compare_notebooks(jupytext.reads(text, "py:light"), nb, "py:light")
