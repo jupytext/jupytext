@@ -1,4 +1,5 @@
 import pytest
+from nbformat.v4.nbbase import new_code_cell, new_notebook
 
 import jupytext
 from jupytext.compare import compare
@@ -77,3 +78,15 @@ jupyter:
 
     md2 = jupytext.writes(nb, "md")
     compare(md2, md)
+
+
+@pytest.mark.parametrize("fmt", ["cs:light", "cs:percent", "md"])
+def test_csharp_magic_round_trips_in_a_csharp_notebook(fmt):
+    source = "#!csharp\nvar x = 1;"
+    nb = new_notebook(
+        cells=[new_code_cell(source)],
+        metadata={"kernelspec": {"name": ".net-csharp", "language": "C#", "display_name": ".NET (C#)"}},
+    )
+    restored = jupytext.reads(jupytext.writes(nb, fmt), fmt)
+    assert [cell.source for cell in restored.cells] == [source]
+    assert restored.cells[0].metadata == {}
