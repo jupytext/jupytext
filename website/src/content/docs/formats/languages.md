@@ -13,6 +13,7 @@ Jupytext works with notebooks in any of the following languages:
 - Clojure
 - Coconut
 - F#
+- FriCAS (SPAD, using the jFriCAS kernel)
 - Gnuplot
 - Go
 - Groovy

@@ -104,6 +104,7 @@ _SCRIPT_EXTENSIONS = {
     ".logtalk": {"language": "logtalk", "comment": "%"},
     ".lua": {"language": "lua", "comment": "--"},
     ".go": {"language": "go", "comment": "//"},
+    ".input": {"language": "spad", "comment": "--"},  # FriCAS, jFriCAS kernel
 }
 
 _COMMENT_CHARS = [
