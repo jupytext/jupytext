@@ -419,3 +419,39 @@ async def test_configuration_examples_from_documentation(config_file, config_con
         or (tmp_path / "notebooks" / "nb.md").is_file()
         or (tmp_path / "scripts" / "nb.py").is_file()
     )
+
+
+@pytest.mark.parametrize("char", ["\f", "\v", "\x1c", "\x1d", "\x1e", "\x1b", "\x07", "\x7f"])
+def test_read_metadata_front_matter_with_control_chars_in_body(char):
+    """Control characters in the document body must not trigger YAML ReaderError (#1731)."""
+    myst_text = (
+        "---\n"
+        "jupytext:\n"
+        "  text_representation:\n"
+        "    extension: .md\n"
+        "    format_name: myst\n"
+        "---\n\n"
+        "```{code-cell} python\n"
+        f"print('a{char}b')\n"
+        "```\n"
+    )
+    assert read_format_from_metadata(myst_text, ".md") == "myst"
+    nb_myst = jupytext.reads(myst_text, "md:myst")
+    assert nb_myst.cells[0].cell_type == "code"
+
+    myst_ext_text = myst_text.replace("extension: .md", "extension: .myst")
+    assert read_format_from_metadata(myst_ext_text, ".myst") == "myst"
+
+    plain_md = f"---\ntitle: Demo\n---\n\n```python\nprint('a{char}b')\n```\n"
+    assert read_format_from_metadata(plain_md, ".md") is None
+    nb_md = jupytext.reads(plain_md, "md")
+    assert len(nb_md.cells) >= 1
+
+
+def test_read_metadata_front_matter_control_char_in_header_still_fails():
+    """Invalid control characters inside the YAML front matter itself still raise ReaderError."""
+    import yaml
+
+    bad_front_matter = "---\ntitle: bad\fvalue\n---\n\nbody\n"
+    with pytest.raises(yaml.reader.ReaderError):
+        read_format_from_metadata(bad_front_matter, ".md")
