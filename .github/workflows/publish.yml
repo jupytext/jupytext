@@ -18,6 +18,7 @@ jobs:
     uses: $/.github/workflows/step_build.yml
     with:
       check-release-tag: true
+      upload: true
 
   publish:
     needs: [ build ]
@@ -28,24 +29,14 @@ jobs:
       url: https://pypi.org/p/jupytext
 
     permissions:
-      contents: read
       id-token: write
 
     steps:
-      - name: Checkout source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
-
-      - name: Install pixi
-        uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
-        with:
-          pixi-version: v0.84.2
-          cache: true
-          activate-environment: true
-
-      - name: Build package
-        run: HATCH_BUILD_HOOKS_ENABLE=true hatch build
+          name: dist
+          path: dist
 
       - name: Publish
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
