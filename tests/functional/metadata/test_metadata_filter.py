@@ -203,3 +203,15 @@ nbhosting:
         del ref_metadata["jupytext"]["text_representation"]
         del nb2.metadata["jupytext"]["text_representation"]
         compare(nb2.metadata, ref_metadata)
+
+
+@pytest.mark.parametrize(
+    "metadata,cell_filter",
+    [
+        ({"cache": True, "cache.lazy": False}, "cache,cache.lazy,-all"),
+        ({"dev": "png", "dev.args": 2}, "dev,dev.args,-all"),
+        ({"cache": True}, "-cache.lazy"),
+    ],
+)
+def test_filter_keys_with_a_dot(metadata, cell_filter):
+    assert filter_metadata(metadata, cell_filter) == metadata
