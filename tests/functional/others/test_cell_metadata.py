@@ -60,6 +60,14 @@ def r_options_language_metadata():
             {"name": "chunk_name", "active": "Rmd", "tags": ["remove_cell"]},
         ),
         ('python tags=c("parameters")', "python", {"tags": ["parameters"]}),
+        ("r fig.dim=c(8, 4)", "R", {"fig.dim": [8, 4]}),
+        (
+            'r dev.args=list(bg="transparent")',
+            "R",
+            {"dev.args": '#R_CODE#list(bg="transparent")'},
+        ),
+        ("r eval=c(TRUE, FALSE)", "R", {"eval": "#R_CODE#c(TRUE, FALSE)"}),
+        (r'r a=c("say \"hi\"", "b")', "R", {"a": ['say "hi"', "b"]}),
     ]
 
 
