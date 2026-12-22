@@ -165,6 +165,9 @@ class ParsingContext:
 
     def count_special_chars(self, char, prev_char):
         """Update parenthesis counters"""
+        # Brackets inside a quoted string are plain characters
+        if (self.in_single_quote or self.in_double_quote) and char not in "'\"":
+            return
         if char == "(":
             self.parenthesis_count += 1
         elif char == ")":
@@ -224,7 +227,8 @@ def parse_rmd_options(line):
         else:
             parsing_context.count_special_chars(char, prev_char)
             value += char
-        prev_char = char
+        # The second character of an escaped backslash does not escape the next one
+        prev_char = "" if prev_char == char == "\\" else char
 
     if not parsing_context.in_global_expression():
         raise RMarkdownOptionParsingError(f'Option line "{line}" is not properly terminated')

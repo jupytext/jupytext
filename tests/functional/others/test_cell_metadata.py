@@ -90,6 +90,28 @@ def test_parsing_error(options):
         parse_rmd_options(options)
 
 
+@pytest.mark.parametrize(
+    "options,pairs",
+    [
+        ('fig.cap="a) first panel"', [("fig.cap", '"a) first panel"')]),
+        ('fig.cap="Values in [0, 1)", echo=TRUE', [("fig.cap", '"Values in [0, 1)"'), ("echo", "TRUE")]),
+        ("fig.cap='Smile :}'", [("fig.cap", "'Smile :}'")]),
+        ('fig.cap=paste("a)", x)', [("fig.cap", 'paste("a)", x)')]),
+        ('a=c("a)", "b")', [("a", 'c("a)", "b")')]),
+        (r'x="C:\\", y=1', [("x", r'"C:\\"'), ("y", "1")]),
+    ],
+)
+def test_brackets_in_quoted_options(options, pairs):
+    assert parse_rmd_options(options) == pairs
+
+
+def test_rmd_round_trip_with_parenthesis_in_quoted_option():
+    rmd = '```{r fig.cap="a) first panel"}\nplot(1)\n```\n'
+    nb = jupytext.reads(rmd, "Rmd")
+    assert nb.cells[0].metadata["fig.cap"] == "a) first panel"
+    compare(jupytext.writes(nb, "Rmd"), rmd)
+
+
 def test_ignore_metadata():
     metadata = {"trusted": True, "tags": ["remove_input"]}
     metadata = filter_metadata(metadata, None, _IGNORE_CELL_METADATA)
