@@ -208,6 +208,10 @@ async def test_force_comment_using_contents_manager(tmpdir, cm):
         "cat ",
         "cat hello.txt",
         "cat --option=value hello.txt",
+        "cat a=b",
+        "cat > file",
+        "cat >> file",
+        "ls  -l",
         "!{x}",
     ],
 )
@@ -218,7 +222,22 @@ def test_comment_bash_commands_in_python(magic_cmd):
 
 @pytest.mark.parametrize(
     "not_magic_cmd",
-    ["copy(a)", "copy.deepcopy", "cat = 3", "cat=5", "cat, other = 5,3", "cat(5)"],
+    [
+        "copy(a)",
+        "copy.deepcopy",
+        "cat = 3",
+        "cat=5",
+        "cat, other = 5,3",
+        "cat(5)",
+        "cp   = 1004.0",
+        "cat += 1",
+        "cp  += 1",
+        "ls -= x",
+        "cp //= 2",
+        "cp **= 2",
+        "cp <<= 2",
+        "cp |= 2",
+    ],
 )
 def test_do_not_comment_python_cmds(not_magic_cmd):
     assert comment_magic([not_magic_cmd]) == [not_magic_cmd]
