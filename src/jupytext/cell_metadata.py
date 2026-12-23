@@ -78,6 +78,15 @@ def _py_logical_values(rbool):
     raise RLogicalValueError
 
 
+def _rmd_vector_element(value):
+    """Represent an element of a list as an element of an R vector"""
+    if isinstance(value, bool):
+        return "TRUE" if value else "FALSE"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return dumps(str(value), ensure_ascii=False)
+
+
 def metadata_to_rmd_options(language, metadata, use_runtools=False):
     """Convert language and metadata information to their rmd representation"""
     options = (language or "R").lower()
@@ -107,7 +116,7 @@ def metadata_to_rmd_options(language, metadata, use_runtools=False):
         elif isinstance(opt_value, list):
             options += " {}={},".format(
                 opt_name,
-                "c({})".format(", ".join([f'"{str(v)}"' for v in opt_value])),
+                "c({})".format(", ".join(_rmd_vector_element(v) for v in opt_value)),
             )
         elif isinstance(opt_value, str):
             if opt_value.startswith("#R_CODE#"):
@@ -280,12 +289,13 @@ def try_eval_metadata(metadata, name):
     if (value.startswith('"') and value.endswith('"')) or (value.startswith("'") and value.endswith("'")):
         metadata[name] = value[1:-1]
         return
+    expression = value
     if value.startswith("c(") and value.endswith(")"):
-        value = "[" + value[2:-1] + "]"
+        expression = "[" + value[2:-1] + "]"
     elif value.startswith("list(") and value.endswith(")"):
-        value = "[" + value[5:-1] + "]"
+        expression = "[" + value[5:-1] + "]"
     try:
-        metadata[name] = ast.literal_eval(value)
+        metadata[name] = ast.literal_eval(expression)
     except (SyntaxError, ValueError):
         if name != "name":
             metadata[name] = "#R_CODE#" + value
