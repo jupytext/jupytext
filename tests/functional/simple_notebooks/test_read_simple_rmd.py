@@ -303,3 +303,10 @@ a = 10
     assert nb.cells[1].source == "a = 10"
     rmd2 = jupytext.writes(nb, fmt="Rmd")
     compare(rmd2, rmd)
+
+
+@pytest.mark.parametrize("options", ["cache=TRUE, cache.lazy=FALSE", 'dev="png", dev.args=2'])
+def test_rmd_options_with_a_dot_round_trip(options):
+    rmd = f"```{{r {options}}}\n1 + 1\n```\n"
+    nb = jupytext.reads(rmd, "Rmd")
+    compare(jupytext.writes(nb, "Rmd"), rmd)

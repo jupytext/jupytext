@@ -209,7 +209,7 @@ def subset_metadata(metadata, keep_only=None, exclude=None, unsupported_keys=Non
         include = [key for key in supported_keys if key in keep_only]
         filtered_metadata = {key: metadata[key] for key in include}
         sub_keep_only = second_level(keep_only)
-        keys = [key for key in supported_keys if key in sub_keep_only]
+        keys = [key for key in supported_keys if key in sub_keep_only and isinstance(metadata[key], dict)]
         for key in keys:
             filtered_metadata[key] = subset_metadata(
                 metadata[key],
@@ -227,7 +227,7 @@ def subset_metadata(metadata, keep_only=None, exclude=None, unsupported_keys=Non
                 filtered_metadata.pop(key)
         sub_exclude = second_level(exclude)
         for key in sub_exclude:
-            if key in filtered_metadata:
+            if isinstance(filtered_metadata.get(key), dict):
                 filtered_metadata[key] = subset_metadata(
                     filtered_metadata[key],
                     exclude=sub_exclude[key],
