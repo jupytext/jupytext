@@ -32,12 +32,12 @@ _LINE_CONTINUATION_RE = re.compile(r".*\\\s*$")
 # Rust magics start with single ':' #351
 _MAGIC_RE["rust"] = re.compile(r"^(// |//)*:[a-zA-Z]")
 _MAGIC_FORCE_ESC_RE["rust"] = re.compile(r"^(// |//)*:[a-zA-Z](.*)//\s*escape")
-_MAGIC_FORCE_ESC_RE["rust"] = re.compile(r"^(// |//)*:[a-zA-Z](.*)//\s*noescape")
+_MAGIC_NOT_ESC_RE["rust"] = re.compile(r"^(// |//)*:[a-zA-Z](.*)//\s*noescape")
 
 # C# magics start with '#!'
 _MAGIC_RE["csharp"] = re.compile(r"^(// |//)*#![a-zA-Z]")
 _MAGIC_FORCE_ESC_RE["csharp"] = re.compile(r"^(// |//)*#![a-zA-Z](.*)//\s*escape")
-_MAGIC_FORCE_ESC_RE["csharp"] = re.compile(r"^(// |//)*#![a-zA-Z](.*)//\s*noescape")
+_MAGIC_NOT_ESC_RE["csharp"] = re.compile(r"^(// |//)*#![a-zA-Z](.*)//\s*noescape")
 
 # Go magics might start with % or ! or !*
 # (in addition, Go NB might use %% or %% -, see "_GO_DOUBLE_PERCENT_COMMAND")

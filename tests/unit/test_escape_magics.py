@@ -40,19 +40,41 @@ def test_escape_magic_only(line):
     assert comment_magic([line]) == [line]
 
 
-@pytest.mark.parametrize("line", ["%matplotlib inline #noescape"])
-def test_force_noescape(line):
-    assert comment_magic([line]) == [line]
+@pytest.mark.parametrize(
+    "language,line",
+    [
+        ("python", "%matplotlib inline #noescape"),
+        ("rust", ":dep serde //noescape"),
+        ("csharp", "#!time //noescape"),
+    ],
+)
+def test_force_noescape(language, line):
+    assert comment_magic([line], language=language) == [line]
 
 
-@pytest.mark.parametrize("line", ["%matplotlib inline #noescape"])
-def test_force_noescape_with_gbl_esc_flag(line):
-    assert comment_magic([line], global_escape_flag=True) == [line]
+@pytest.mark.parametrize(
+    "language,line",
+    [
+        ("python", "%matplotlib inline #noescape"),
+        ("rust", ":dep serde //noescape"),
+        ("csharp", "#!time //noescape"),
+    ],
+)
+def test_force_noescape_with_gbl_esc_flag(language, line):
+    assert comment_magic([line], language=language, global_escape_flag=True) == [line]
 
 
-@pytest.mark.parametrize("line", ["%matplotlib inline #escape"])
-def test_force_escape_with_gbl_esc_flag(line):
-    assert comment_magic([line], global_escape_flag=False) == ["# " + line]
+@pytest.mark.parametrize(
+    "language,line",
+    [
+        ("python", "%matplotlib inline #escape"),
+        ("rust", ":dep serde //escape"),
+        ("csharp", "#!time //escape"),
+    ],
+)
+def test_force_escape_with_gbl_esc_flag(language, line):
+    comment = "#" if language == "python" else "//"
+    assert comment_magic([line], language=language, global_escape_flag=False) == [f"{comment} {line}"]
 
 
 @pytest.mark.parametrize(
