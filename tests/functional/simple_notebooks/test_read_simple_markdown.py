@@ -956,3 +956,12 @@ def test_markdown_cell_with_nested_code_fence(fmt, source):
     text = jupytext.writes(nb, fmt)
     assert "#region" not in text
     compare_notebooks(jupytext.reads(text, fmt), nb)
+
+
+@pytest.mark.parametrize("fmt", ["md", "Rmd"])
+@pytest.mark.parametrize("fence", ["````", "~~~"])
+def test_unclosed_fences_in_two_markdown_cells_do_not_pair_up(fmt, fence):
+    nb = new_notebook(cells=[new_markdown_cell(fence), new_code_cell("1 + 1"), new_markdown_cell(fence)])
+    nb.metadata["kernelspec"] = {"name": "python3", "language": "python", "display_name": "Python 3"}
+
+    compare_notebooks(jupytext.reads(jupytext.writes(nb, fmt), fmt), nb)

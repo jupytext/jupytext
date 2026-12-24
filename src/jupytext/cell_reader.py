@@ -338,6 +338,7 @@ class MarkdownCellReader(BaseCellReader):
         self.split_at_heading = (fmt or {}).get("split_at_heading", False)
         self.in_region = False
         self.in_raw = False
+        self.unclosed_fence = False
         custom_language_magics = (fmt or {}).get("custom_language_magics", "").split(",")
         custom_language_magics = list(filter(None, custom_language_magics))
         # Store the set of custom language magics (including upper-case variants) for matching
@@ -454,6 +455,7 @@ class MarkdownCellReader(BaseCellReader):
 
                 opening = _opening_fence(line) if line.startswith(("````", "~~~")) else None
                 if opening and not any(_closes_fence(next_line, opening) for next_line in lines[i + 1 :]):
+                    self.unclosed_fence = True
                     opening = None
 
                 if opening or self.non_jupyter_code_re.match(line):

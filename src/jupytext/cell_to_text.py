@@ -245,8 +245,10 @@ class MarkdownCellExporter(BaseCellExporter):
                 protect = True
             else:
                 # Would the text be parsed to a shorter cell/a cell with a different type?
-                cell, pos = self.cell_reader(self.fmt).read(self.source)
-                protect = pos < len(self.source) or cell.cell_type != self.cell_type
+                reader = self.cell_reader(self.fmt)
+                cell, pos = reader.read(self.source)
+                # An unclosed fence could pair with one in a later cell
+                protect = pos < len(self.source) or cell.cell_type != self.cell_type or reader.unclosed_fence
             if protect:
                 return self.html_comment(self.metadata, self.metadata.pop("region_name", "region"))
             return self.source
