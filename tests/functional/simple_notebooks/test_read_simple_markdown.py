@@ -1,3 +1,4 @@
+import pytest
 from nbformat.v4.nbbase import (
     new_code_cell,
     new_markdown_cell,
@@ -934,3 +935,33 @@ This file has empty frontmatter.
     compare(md2, md)
     nb2 = jupytext.reads(md, "md")
     compare_notebooks(nb2, nb)
+
+
+@pytest.mark.parametrize("fmt", ["md", "Rmd"])
+@pytest.mark.parametrize(
+    "source",
+    [
+        "````md\n```python\nx\n```\n````",
+        "````\n```\n````",
+        "~~~\n```\n~~~",
+        "~~~python\n```python\n~~~",
+        "`````\n````\n```\n`````",
+        "````\n```\n\n\n```\n ````",
+    ],
+)
+def test_markdown_cell_with_nested_code_fence(fmt, source):
+    nb = new_notebook(cells=[new_markdown_cell(source), new_code_cell("1 + 1"), new_markdown_cell("end")])
+    nb.metadata["kernelspec"] = {"name": "python3", "language": "python", "display_name": "Python 3"}
+
+    text = jupytext.writes(nb, fmt)
+    assert "#region" not in text
+    compare_notebooks(jupytext.reads(text, fmt), nb)
+
+
+@pytest.mark.parametrize("fmt", ["md", "Rmd"])
+@pytest.mark.parametrize("fence", ["````", "~~~"])
+def test_unclosed_fences_in_two_markdown_cells_do_not_pair_up(fmt, fence):
+    nb = new_notebook(cells=[new_markdown_cell(fence), new_code_cell("1 + 1"), new_markdown_cell(fence)])
+    nb.metadata["kernelspec"] = {"name": "python3", "language": "python", "display_name": "Python 3"}
+
+    compare_notebooks(jupytext.reads(jupytext.writes(nb, fmt), fmt), nb)
