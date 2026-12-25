@@ -49,9 +49,11 @@ _MAGIC_RE["go"] = re.compile(r"^(// |//)*(!|!\*|%|%%|%%%)[a-zA-Z]")
 # around a nullable group)
 _PYTHON_HELP_OR_BASH_CMD = re.compile(r"^\s*(?:(?:# |#)+\s*)?(\?|!)\s*[A-Za-z\.\~\$\\\/\{\}]")
 
-# A bash command not followed by an equal sign or a parenthesis is a magic command
+# A bash command not followed by an equal sign or a parenthesis is a magic command.
+# Assignments are Python, even when the target is named like a shell command, so the
+# tail rejects `cat = 3`, `cat += 1`, `cat , other = 3` and `cp   = 1004.0`.
 _PYTHON_MAGIC_CMD = re.compile(
-    r"^(# |#)*({})($|\s$|\s[^=,])".format(
+    r"^(# |#)*({})(?=\s|$)(?!\s*(?:[+\-*/%&|^@:]|//|\*\*|>>|<<)?=(?!=))(?!\s*,)".format(
         "|".join(
             # posix
             ["cat", "cd", "cp", "mv", "rm", "rmdir", "mkdir"]  # noqa: W504
