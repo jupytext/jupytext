@@ -5,6 +5,7 @@ import re
 # Jupyter magic commands that are also languages
 _JUPYTER_LANGUAGES = [
     "R",
+    "r",
     "bash",
     "sh",
     "python",
