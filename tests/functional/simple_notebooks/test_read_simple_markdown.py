@@ -165,6 +165,24 @@ cat(stringi::stri_rand_lipsum(3), sep='\n\n')
     compare(markdown2, markdown)
 
 
+def test_read_lowercase_r_markdown_file(
+    markdown="""A paragraph
+
+```r
+1 + 1
+```
+""",
+):
+    """The usual ```r code blocks are code cells, just like the ```R ones #782"""
+    nb = jupytext.reads(markdown, "md")
+    assert nb.metadata["jupytext"]["main_language"] == "R"
+    assert [cell.cell_type for cell in nb.cells] == ["markdown", "code"]
+    assert nb.cells[1].source == "1 + 1"
+
+    markdown2 = jupytext.writes(nb, "md")
+    compare(markdown2, markdown)
+
+
 def test_read_markdown_file_no_language(
     markdown="""```
 ls
