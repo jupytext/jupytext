@@ -57,6 +57,7 @@ class BaseCellExporter:
 
     default_comment_magics = None
     parse_cell_language = True
+    has_double_percent_markers = False
 
     def __init__(self, cell, default_language, fmt=None, unsupported_keys=None):
         self.fmt = fmt or {}
@@ -77,9 +78,19 @@ class BaseCellExporter:
         if self.parse_cell_language:
             custom_cell_magics = self.fmt.get("custom_cell_magics", "").split(",")
             custom_language_magics = self.fmt.get("custom_language_magics", "").split(",")
-            self.language, magic_args = cell_language(
-                self.source, default_language, custom_cell_magics + custom_language_magics
-            )
+            magics = custom_cell_magics + custom_language_magics
+            # An empty entry would turn lines like "%% Section title" into a magic and remove them.
+            # In percent scripts, markdown, raw, inactive and other-language cells cannot keep such a line: it is a cell marker.
+            if not self.has_double_percent_markers or (
+                self.cell_type == "code"
+                and is_active(
+                    self.ext,
+                    self.metadata,
+                    same_language(cell.metadata.get("language", default_language), default_language),
+                )
+            ):
+                magics = [magic for magic in magics if magic]
+            self.language, magic_args = cell_language(self.source, default_language, magics)
 
             if magic_args:
                 self.metadata["magic_args"] = magic_args
@@ -486,6 +497,7 @@ class DoublePercentCellExporter(BaseCellExporter):  # pylint: disable=W0223
 
     default_comment_magics = True
     parse_cell_language = True
+    has_double_percent_markers = True
 
     def __init__(self, *args, **kwargs):
         BaseCellExporter.__init__(self, *args, **kwargs)
