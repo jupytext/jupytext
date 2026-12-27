@@ -4,8 +4,16 @@ from nbformat.v4.nbbase import new_notebook, new_raw_cell
 from jupytext import reads, writes
 from jupytext.compare import compare, compare_notebooks
 from jupytext.config import load_jupytext_configuration_file
+from jupytext.formats import check_file_version
 from jupytext.header import _JUPYTER_METADATA_NAMESPACE
 from jupytext.myst import dump_yaml_blocks
+
+
+@pytest.mark.parametrize("version", [0.13, "0.13"])
+def test_myst_format_version_1237(version):
+    representation = {"extension": ".md", "format_name": "myst", "format_version": version}
+    nb = new_notebook(metadata={"jupytext": {"text_representation": representation}})
+    check_file_version(nb, "notebook.md", "notebook.ipynb")
 
 
 @pytest.mark.requires_myst
