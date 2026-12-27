@@ -439,8 +439,12 @@ def check_file_version(notebook, source_path, outputs_path):
     if notebook.metadata and not version:
         version = current
 
+    if fmt.format_name == MYST_FORMAT_NAME:
+        current = str(current)
+        version = str(version)
+
     # Same version? OK
-    if version == fmt.current_version_number:
+    if version == current:
         return
 
     # Version larger than minimum readable version
