@@ -588,6 +588,31 @@ def test_sync(ipynb_py_file, tmpdir, cwd_tmpdir, capsys):
     assert os.path.getmtime(tmp_ipynb) <= os.path.getmtime(tmp_py)
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("pre_commit_mode", [False, True])
+def test_sync_pipes_each_pair_once(tmp_path, monkeypatch, reverse, pre_commit_mode):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "jupytext.toml").write_text('formats = "ipynb,py:percent"\n')
+    for name in ("a", "b"):
+        write(new_notebook(cells=[new_code_cell("print(1)")]), f"{name}.ipynb")
+        assert jupytext(["--sync", f"{name}.ipynb"]) == 0
+
+    # A transform need not be idempotent: apply it once per notebook, not once per path.
+    (tmp_path / "add_line.py").write_text("import sys\nprint(sys.stdin.read().rstrip())\nprint('print(42)')\n")
+    paths = ["a.py", "b.ipynb", "./a.ipynb", "b.py"]
+    options = ["--sync", "--pipe-fmt", "py:percent", "--pipe", f'"{sys.executable}" add_line.py']
+    if pre_commit_mode:
+        system("git", "init", "-q")
+        system("git", "add", *paths)
+        options.append("--pre-commit-mode")
+    status = jupytext([*options, *(reversed(paths) if reverse else paths)])
+    # Pre-commit still reports all four modified files that need to be staged again.
+    assert status == (4 if pre_commit_mode else 0)
+
+    for path in paths:
+        assert read(path).cells[0].source == "print(1)\nprint(42)"
+
+
 @pytest.mark.parametrize("source_is_python", [True, False])
 def test_sync_python_notebook_without_final_newline(tmp_path, source_is_python):
     (tmp_path / "jupytext.toml").write_text('formats = "ipynb,py:percent"\nnotebook_metadata_filter = "-all"\n')
