@@ -17,7 +17,7 @@ from nbformat.sign import NotebookNotary
 
 from .combine import combine_inputs_with_outputs
 from .compare import NotebookDifference, compare, test_round_trip_conversion
-from .config import load_jupytext_config, notebook_formats
+from .config import find_jupytext_configuration_file, load_jupytext_config, notebook_formats
 from .formats import (
     _BINARY_FORMAT_OPTIONS,
     _VALID_FORMAT_OPTIONS,
@@ -504,15 +504,19 @@ def jupytext(args=None, *, notary=None):
     if notary is None:
         notary = notary_to_close = NotebookNotary()
 
+    # Conversion, round-trip tests and source timestamp options apply to each input separately.
+    sync_in_place = args.sync and not (args.output or args.output_format or args.test or args.test_strict)
+    per_input_timestamp = args.check_source_is_newer or args.use_source_timestamp
+    synced_pairs = {} if len(notebooks) > 1 and sync_in_place and not per_input_timestamp else None
+
     try:
         for nb_file in notebooks:
-            if not args.warn_only:
-                exit_code += jupytext_single_file(nb_file, args, log, notary=notary)
-            else:
-                try:
-                    exit_code += jupytext_single_file(nb_file, args, log, notary=notary)
-                except Exception as err:
-                    sys.stderr.write(f"[jupytext] Error: {str(err)}\n")
+            try:
+                exit_code += jupytext_single_file(nb_file, args, log, notary=notary, synced_pairs=synced_pairs)
+            except Exception as err:
+                if not args.warn_only:
+                    raise
+                sys.stderr.write(f"[jupytext] Error: {str(err)}\n")
 
         return exit_code
     finally:
@@ -542,7 +546,7 @@ def execute_preprocessor(show_output=False, **kwargs):
     return ShowOutputExecutePreprocessor(**kwargs)
 
 
-def jupytext_single_file(nb_file, args, log, notary):
+def jupytext_single_file(nb_file, args, log, notary, *, synced_pairs=None):
     """Apply the jupytext command, with given arguments, to a single file"""
     if nb_file == "-" and args.sync:
         msg = "Missing notebook path."
@@ -667,6 +671,7 @@ def jupytext_single_file(nb_file, args, log, notary):
     inputs_nb_file = None
     outputs_nb_file = None
     pairing_root = None
+    group = None
     if args.sync:
         # If we are also setting the formats, we take the information
         # from the --set-formats option
@@ -702,6 +707,13 @@ def jupytext_single_file(nb_file, args, log, notary):
         except InconsistentVersions as err:
             sys.stderr.write("[jupytext] Error: " + str(err) + "\n")
             return 1
+
+        if synced_pairs is not None:
+            # Pre-commit consistency checks above still apply to each explicitly requested input.
+            paths = tuple(Path(path).absolute() for path, _ in paired_paths(nb_file, fmt, formats, pairing_root=pairing_root))
+            group = (paths, find_jupytext_configuration_file(nb_file) if config else None)
+            if synced_pairs.get(group) == formats:
+                return 0
 
     # Are we updating a text file that has a metadata filter? #212
     if args.update_metadata or args.format_options:
@@ -1051,6 +1063,8 @@ def jupytext_single_file(nb_file, args, log, notary):
         if args.check_source_is_newer:
             timestamp_checker.check_file_is_newest(nb_file)
         write_pair(nb_file, formats, lazy_write, pairing_root=pairing_root)
+        if group is not None:
+            synced_pairs[group] = formats
 
     return untracked_files
 

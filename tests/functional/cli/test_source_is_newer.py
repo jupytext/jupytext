@@ -52,7 +52,7 @@ def test_check_source_is_newer_when_using_jupytext_sync(tmp_path, python_noteboo
 
     # Now, trying to sync the .ipynb to .py raises an error because .ipynb is older than .py
     with pytest.raises(ValueError, match=r"Source .*notebook\.ipynb.* is older than paired file .*notebook\.py.*"):
-        cli.jupytext([str(tmp_ipynb), "--sync", "--check-source-is-newer"])
+        cli.jupytext([str(tmp_py), str(tmp_ipynb), "--sync", "--check-source-is-newer"])
 
     # We modify the .ipynb file so that it is more recent than the .py file
     text = tmp_ipynb.read_text().replace("A short notebook", "A short notebook with a modification")
