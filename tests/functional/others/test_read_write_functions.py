@@ -46,6 +46,24 @@ def test_no_error_on_path_object(tmpdir):
     jupytext.write(nb, md_file)
 
 
+def test_read_markdown_from_named_stream(tmp_path):
+    path = tmp_path / "notebook.md"
+    path.write_text("Some text", encoding="utf-8")
+    with path.open(encoding="utf-8") as stream:
+        notebook = jupytext.read(stream)
+
+    assert [(cell.cell_type, cell.source) for cell in notebook.cells] == [("markdown", "Some text")]
+
+
+def test_explicit_format_overrides_stream_name(tmp_path):
+    path = tmp_path / "notebook.md"
+    path.write_text("1 + 1", encoding="utf-8")
+    with path.open(encoding="utf-8") as stream:
+        notebook = jupytext.read(stream, fmt="py")
+
+    assert [(cell.cell_type, cell.source) for cell in notebook.cells] == [("code", "1 + 1")]
+
+
 def test_read_ipynb_from_stream():
     def stream():
         return StringIO(
