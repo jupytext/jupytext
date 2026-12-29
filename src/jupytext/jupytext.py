@@ -13,6 +13,7 @@ from nbformat.v4.rwbase import NotebookReader, NotebookWriter
 from .cell_metadata import _IGNORE_CELL_METADATA
 from .config import get_formats_from_notebook_and_config, load_jupytext_config
 from .formats import (
+    NOTEBOOK_EXTENSIONS,
     _VALID_FORMAT_OPTIONS,
     divine_format,
     format_name_for_ext,
@@ -444,6 +445,13 @@ def read(fp, as_version=nbformat.NO_CONVERT, fmt=None, config=None, **kwargs):
         fmt.update({"extension": ext})
         with open(fp, encoding="utf-8") as stream:
             return read(stream, as_version=as_version, fmt=fmt, config=config, **kwargs)
+
+    if fmt is None:
+        name = getattr(fp, "name", None)
+        if isinstance(name, (str, os.PathLike)):
+            ext = os.path.splitext(name)[1]
+            if ext in NOTEBOOK_EXTENSIONS:
+                fmt = {"extension": ext}
 
     if fmt is not None:
         fmt = long_form_one_format(fmt)
