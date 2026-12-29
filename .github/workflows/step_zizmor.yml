@@ -36,11 +36,11 @@ jobs:
 
     - name: Upload zizmor results
       if: inputs.upload-sarif
-      uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+      uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
 
     # SARIF mode exits successfully even when it reports findings.
     - name: Enforce the zizmor audit
-      uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+      uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
       with:
         advanced-security: false
         annotations: true
