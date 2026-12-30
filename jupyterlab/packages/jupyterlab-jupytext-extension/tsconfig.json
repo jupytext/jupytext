@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "declaration": true,
-    "lib": ["es2019", "dom"],
+    "lib": ["esnext", "dom"],
     "module": "Node16",
     "moduleResolution": "Node16",
     "noEmitOnError": true,

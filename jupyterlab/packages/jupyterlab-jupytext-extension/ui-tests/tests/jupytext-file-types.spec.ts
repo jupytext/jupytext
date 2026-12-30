@@ -23,6 +23,34 @@ async function getTabContextMenuLabels(
 }
 
 test.describe('Jupytext File Type Tests', () => {
+  test('The catch-all excludes literal extensions regardless of case', async ({
+    page,
+  }) => {
+    const matches = await page.evaluate(() => {
+      const registry = window.jupyterapp.docRegistry;
+      const registration = registry.addFileType({
+        name: 'custom-extension',
+        extensions: ['.A+b-2[Z]'],
+      });
+      try {
+        const paths = [
+          'dir/file.a+B-2[z]',
+          'dir/file.a+B-2[z].other',
+          'dir/file.aaab-2z',
+          'dir/fileXa+B-2[z]',
+        ];
+        return paths.map((path) =>
+          registry
+            .getFileTypesForPath(path)
+            .some((type) => type.name === 'jupytext-notebook-file'),
+        );
+      } finally {
+        registration.dispose();
+      }
+    });
+    expect(matches).toEqual([false, true, true, true]);
+  });
+
   test('Notebook commands are named after the notebook file type', async ({
     page,
   }) => {
