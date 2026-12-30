@@ -8,18 +8,23 @@ import { IDisposable } from '@lumino/disposable';
 
 import { IFileTypeData } from './tokens';
 
+// Older browsers do not yet provide RegExp.escape.
+const escapeLiteral =
+  RegExp.escape ??
+  ((text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
 /**
  * Return the source of a regular expression matching `text`, whatever the case
  * of its letters. JupyterLab compares extensions in a case-insensitive way, but
  * matches `pattern` as it is written.
  */
 function caseInsensitiveSource(text: string): string {
-  return text
-    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    .replace(
-      /[a-zA-Z]/g,
-      (letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`,
-    );
+  // Expand letters before escaping so that hex escapes stay intact.
+  return text.replace(/./gsu, (character) =>
+    /[a-zA-Z]/.test(character)
+      ? `[${character.toLowerCase()}${character.toUpperCase()}]`
+      : escapeLiteral(character),
+  );
 }
 
 export function registerFileTypes(
