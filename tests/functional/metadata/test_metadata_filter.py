@@ -6,7 +6,7 @@ from nbformat.v4.nbbase import new_code_cell, new_notebook
 from jupytext import reads, writes
 from jupytext.cli import jupytext as jupytext_cli
 from jupytext.compare import compare, compare_notebooks
-from jupytext.metadata_filter import filter_metadata, metadata_filter_as_dict
+from jupytext.metadata_filter import filter_metadata, metadata_filter_as_dict, update_metadata_filters
 
 
 def to_dict(keys):
@@ -81,6 +81,29 @@ jupyter:
 
     text2 = writes(nb, "Rmd")
     assert text.splitlines()[-3:] == text2.splitlines()[-3:]
+
+
+def test_inferred_cell_metadata_filter_is_sorted():
+    # The inferred keys come from a set, so they must be sorted before being
+    # serialized, otherwise the filter depends on the hash seed (see #1767)
+    text = """```python template=true
+x = 1
+```
+
+```python solution=true
+x = 2
+```
+"""
+    nb = reads(text, fmt="md")
+    assert nb.metadata["jupytext"]["cell_metadata_filter"] == "solution,template,-all"
+
+
+def test_updated_cell_metadata_filter_keeps_explicit_order():
+    # Keys already in the filter keep their order; newly inferred keys are
+    # appended in sorted order
+    metadata = {"jupytext": {"cell_metadata_filter": "solution,-all"}}
+    update_metadata_filters(metadata, jupyter_md=metadata, cell_metadata={"template", "cache", "solution"})
+    assert metadata["jupytext"]["cell_metadata_filter"] == "solution,cache,template,-all"
 
 
 def test_notebook_metadata_all():
