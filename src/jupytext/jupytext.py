@@ -373,6 +373,12 @@ def reads(text, fmt=None, as_version=nbformat.NO_CONVERT, config=None, **kwargs)
     :param kwargs: (not used) additional parameters for nbformat.reads
     :return: the notebook
     """
+    # Strip a UTF-8 byte order mark, as written by some Windows editors.
+    # Left in place, it hides the YAML header and the first cell marker
+    # (and makes .ipynb JSON unparseable).
+    if isinstance(text, str) and text.startswith("\ufeff"):
+        text = text[1:]
+
     fmt = copy(fmt) if fmt else divine_format(text)
     fmt = long_form_one_format(fmt)
     ext = fmt["extension"]
@@ -442,7 +448,9 @@ def read(fp, as_version=nbformat.NO_CONVERT, fmt=None, config=None, **kwargs):
         if not isinstance(fmt, dict):
             fmt = long_form_one_format(fmt)
         fmt.update({"extension": ext})
-        with open(fp, encoding="utf-8") as stream:
+        # utf-8-sig transparently skips a byte order mark if present,
+        # which also covers the .ipynb path below (nbformat.read).
+        with open(fp, encoding="utf-8-sig") as stream:
             return read(stream, as_version=as_version, fmt=fmt, config=config, **kwargs)
 
     if fmt is not None:

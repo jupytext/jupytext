@@ -203,3 +203,46 @@ def test_recusive_update():
     # the value of `None`` is a special case
     assert recursive_update({0: 1}, {0: None}) == {}
     assert recursive_update({0: 1}, {0: None}, overwrite=False) == {}
+
+
+def test_reads_strips_utf8_bom():
+    # A UTF-8 byte order mark (as written by some Windows editors) must
+    # not hide the YAML header or the first cell marker.
+    text = (
+        "# ---\n"
+        "# jupyter:\n"
+        "#   kernelspec:\n"
+        "#     display_name: Python 3\n"
+        "#     language: python\n"
+        "#     name: python3\n"
+        "# ---\n"
+        "\n"
+        "# %%\n"
+        "x = 1\n"
+    )
+    for bom in ("", "\ufeff"):
+        nb = jupytext.reads(bom + text, fmt="py:percent")
+        assert nb.metadata["kernelspec"]["name"] == "python3"
+        assert [(cell.cell_type, cell.source) for cell in nb.cells] == [("code", "x = 1")]
+
+    # Same for a Markdown notebook and for .ipynb JSON.
+    nb = jupytext.reads("\ufeff# Title\n\n```python\nx = 1\n```\n", fmt="md")
+    assert nb.cells[0].source == "# Title"
+    assert nb.cells[1].source == "x = 1"
+
+    ipynb = jupytext.writes(new_notebook(cells=[new_markdown_cell("hi")]), fmt="ipynb")
+    nb = jupytext.reads("\ufeff" + ipynb, fmt="ipynb")
+    assert nb.cells[0].source == "hi"
+
+
+def test_read_file_with_utf8_bom(tmp_path):
+    py_file = tmp_path / "notebook.py"
+    py_file.write_bytes(b"\xef\xbb\xbf# %%\nx = 1\n")
+    nb = jupytext.read(py_file)
+    assert [(cell.cell_type, cell.source) for cell in nb.cells] == [("code", "x = 1")]
+
+    ipynb_file = tmp_path / "notebook.ipynb"
+    ipynb = jupytext.writes(new_notebook(cells=[new_markdown_cell("hi")]), fmt="ipynb")
+    ipynb_file.write_bytes(b"\xef\xbb\xbf" + ipynb.encode("utf-8"))
+    nb = jupytext.read(ipynb_file)
+    assert nb.cells[0].source == "hi"
