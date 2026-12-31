@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from copy import copy
 from itertools import count
+from json import JSONDecodeError, loads
 
 from nbformat.v4.nbbase import new_code_cell, new_markdown_cell, new_raw_cell
 
@@ -330,6 +331,7 @@ class MarkdownCellReader(BaseCellReader):
     non_jupyter_code_re = re.compile(r"^```")
     end_code_re = re.compile(r"^```\s*$")
     start_region_re = re.compile(r"^<!--\s*#(region|markdown|md|raw)(.*)-->\s*$")
+    region_prefix_re = re.compile(r"^<!--\s*#(region|markdown|md|raw)(?=\s|\{|$)")
     end_region_re = None
     default_comment_magics = False
 
@@ -349,6 +351,58 @@ class MarkdownCellReader(BaseCellReader):
         elif self.custom_language_magics and self.ext != ".Rmd":
             all_languages = _JUPYTER_LANGUAGES_LOWER_AND_UPPER | self.custom_language_magics
             self.start_code_re = re.compile(r"^```(`*)(\s*)({})($|\s.*$)".format("|".join(map(re.escape, all_languages))))
+
+    def multiline_region_header(self, lines, start=0):
+        """Recognize a complete region whose JSON metadata comment spans multiple lines."""
+        if start >= len(lines):
+            return None
+        match = self.region_prefix_re.match(lines[start])
+        if not match or "-->" in lines[start]:
+            return None
+
+        for end in range(start + 1, len(lines)):
+            line = lines[end]
+            if line.lstrip().startswith("<!--"):
+                # Do not use the end of another comment to close an incomplete header.
+                return None
+            option_end, marker, remainder = line.partition("-->")
+            if not marker:
+                continue
+            if remainder.strip():
+                return None
+
+            options = "\n".join([lines[start][match.end() :], *lines[start + 1 : end], option_end])
+            if not is_json_metadata(options):
+                return None
+            try:
+                metadata = loads(options[options.index("{") :])
+            except JSONDecodeError:
+                return None
+            if not isinstance(metadata, dict):
+                return None
+
+            # Only recognize a wrapped header when its closing region marker is present.
+            # A subsequent region must not be consumed as part of an unfinished one.
+            end_region = re.compile(rf"^<!--\s*#end{match.group(1)}\s*-->\s*$")
+            for body_index in range(end + 1, len(lines)):
+                body_line = lines[body_index]
+                if end_region.match(body_line):
+                    return " ".join(lines[start : end + 1]), end + 1 - start
+                if self.region_prefix_re.match(body_line):
+                    return None
+            return None
+
+        return None
+
+    def read(self, lines):
+        header = self.multiline_region_header(lines)
+        if header is not None:
+            # Reuse the normal single-line metadata parser and account for the original
+            # header length when returning the position of the next cell.
+            option_line, length = header
+            cell, pos = super().read([option_line, *lines[length:]])
+            return cell, pos + length - 1
+        return super().read(lines)
 
     def metadata_and_language_from_option_line(self, line):
         match_region = self.start_region_re.match(line)
@@ -420,7 +474,7 @@ class MarkdownCellReader(BaseCellReader):
                 if in_indented_code_block or in_explicit_code_block:
                     continue
 
-                if self.start_region_re.match(line):
+                if self.start_region_re.match(line) or self.multiline_region_header(lines, i) is not None:
                     if i > 1 and prev_blank:
                         return i - 1, i, False
                     return i, i, False
