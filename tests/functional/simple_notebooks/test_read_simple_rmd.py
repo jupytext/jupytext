@@ -239,6 +239,95 @@ a = 1
     compare_notebooks(nb2, nb)
 
 
+@pytest.mark.parametrize("fmt,code_header", [("Rmd", "```{python}"), ("md", "```python")])
+@pytest.mark.parametrize("separator", [" ", "\n", "\n\n"])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_read_region_with_wrapped_json_metadata(fmt, code_header, separator, newline):
+    text = (
+        'Before\n\n<!-- #region {"key": "value",'
+        + separator
+        + '"tags": ["example"]} -->\nFirst\n\nSecond\n<!-- #endregion -->\n\n'
+        + code_header
+        + "\nvalue = 1\n```\n\nAfter\n"
+    ).replace("\n", newline)
+    expected = [
+        ("markdown", "Before", {}),
+        ("markdown", "First\n\nSecond", {"key": "value", "tags": ["example"]}),
+        ("code", "value = 1", {}),
+        ("markdown", "After", {}),
+    ]
+    nb = jupytext.reads(text, fmt)
+    assert [(cell.cell_type, cell.source, dict(cell.metadata)) for cell in nb.cells] == expected
+    written = jupytext.writes(nb, fmt)
+    assert '<!-- #region {"key": "value", "tags": ["example"]} -->' in written
+    nb2 = jupytext.reads(written, fmt)
+    assert [(cell.cell_type, cell.source, dict(cell.metadata)) for cell in nb2.cells] == expected
+
+
+@pytest.mark.parametrize(
+    "incomplete_region",
+    [
+        '<!-- #region {"key": "value",\n"tags": ["example"]}',
+        '<!-- #region {"key": "value",\n"tags": ["example"]} -->',
+        '<!-- #region {"key": "value",\n"tags": ["example"]} --> Extra text -->',
+        '<!-- #region {"key": "broken\nstring"} -->',
+    ],
+)
+def test_incomplete_wrapped_region_does_not_consume_following_cells(incomplete_region):
+    text = incomplete_region + "\nUnclosed region\n\n```{python}\nvalue = 1\n```\n\n"
+    text += '<!-- #region {"key": "next"} -->\nNext region\n<!-- #endregion -->\n'
+    expected = [
+        ("markdown", incomplete_region + "\nUnclosed region", {}),
+        ("code", "value = 1", {}),
+        ("markdown", "Next region", {"key": "next"}),
+    ]
+    nb = jupytext.reads(text, "Rmd")
+    assert [(cell.cell_type, cell.source, dict(cell.metadata)) for cell in nb.cells] == expected
+    nb2 = jupytext.reads(jupytext.writes(nb, "Rmd"), "Rmd")
+    assert [(cell.cell_type, cell.source, dict(cell.metadata)) for cell in nb2.cells] == expected
+
+
+@pytest.mark.parametrize("fmt", ["Rmd", "md"])
+def test_wrapped_region_preserves_json_string_values(fmt):
+    text = r"""<!-- #region
+{"note": "escaped\nnewline, \"quotes\", and spaces  inside", "object": {"nested": [1,
+2]}}
+-->
+First
+<!-- #endregion -->
+
+<!-- #region {"key": "next"} -->
+Next
+<!-- #endregion -->
+"""
+    expected = [
+        ("markdown", "First", {"note": 'escaped\nnewline, "quotes", and spaces  inside', "object": {"nested": [1, 2]}}),
+        ("markdown", "Next", {"key": "next"}),
+    ]
+    nb = jupytext.reads(text, fmt)
+    assert [(cell.cell_type, cell.source, dict(cell.metadata)) for cell in nb.cells] == expected
+    nb2 = jupytext.reads(jupytext.writes(nb, fmt), fmt)
+    assert [(cell.cell_type, cell.source, dict(cell.metadata)) for cell in nb2.cells] == expected
+
+
+@pytest.mark.parametrize("fmt", ["Rmd", "md"])
+def test_wrapped_region_marker_inside_fenced_code_is_literal(fmt):
+    text = """Before
+
+```text
+<!-- #region {"key": "value",
+"tags": ["example"]} -->
+Literal Markdown region
+<!-- #endregion -->
+```
+
+After
+"""
+    nb = jupytext.reads(text, fmt)
+    assert [(cell.cell_type, cell.source, dict(cell.metadata)) for cell in nb.cells] == [("markdown", text.rstrip(), {})]
+    assert jupytext.writes(nb, fmt) == text
+
+
 @pytest.mark.parametrize("line", [" #'''", "a = 2  #'''"])
 def test_commented_triple_quote_1060(line):
     rmd = f"""```{{python}}
