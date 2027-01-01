@@ -203,3 +203,10 @@ nbhosting:
         del ref_metadata["jupytext"]["text_representation"]
         del nb2.metadata["jupytext"]["text_representation"]
         compare(nb2.metadata, ref_metadata)
+
+
+def test_inferred_cell_metadata_filter_is_sorted():
+    md = "```python template=true\nx = 1\n```\n\n```python solution=true\nx = 2\n```\n"
+    nb = reads(md, fmt="md")
+    assert nb.metadata["jupytext"]["cell_metadata_filter"] == "solution,template,-all"
+    assert writes(nb, fmt="md") == md

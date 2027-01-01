@@ -89,7 +89,7 @@ def update_metadata_filters(metadata, jupyter_md, cell_metadata):
         metadata.setdefault("jupytext", {})["notebook_metadata_filter"] = "-all"
         metadata["jupytext"].setdefault(
             "cell_metadata_filter",
-            metadata_filter_as_string({"additional": cell_metadata, "excluded": "all"}),
+            metadata_filter_as_string({"additional": sorted(cell_metadata), "excluded": "all"}),
         )
     elif "cell_metadata_filter" in metadata.get("jupytext", {}):
         # Update the existing metadata filter
@@ -98,7 +98,7 @@ def update_metadata_filters(metadata, jupyter_md, cell_metadata):
             metadata_filter["excluded"] = [key for key in metadata_filter["excluded"] if key not in cell_metadata]
         metadata_filter.setdefault("additional", [])
         if isinstance(metadata_filter.get("additional"), list):
-            for key in cell_metadata:
+            for key in sorted(cell_metadata):
                 if key not in metadata_filter["additional"]:
                     metadata_filter["additional"].append(key)
         metadata.setdefault("jupytext", {})["cell_metadata_filter"] = metadata_filter_as_string(metadata_filter)
