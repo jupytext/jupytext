@@ -7,7 +7,7 @@ The latest version for this extension is [![npm version](https://badge.fury.io/j
 Most users do not need to install this extension, since it is already included in the latest [jupytext](https://github.com/jupytext/jupytext/), both on [![Pypi](https://img.shields.io/pypi/v/jupytext.svg)](https://pypi.python.org/pypi/jupytext) and
 [![Conda Version](https://img.shields.io/conda/vn/conda-forge/jupytext.svg)](https://anaconda.org/conda-forge/jupytext).
 
-![](https://raw.githubusercontent.com/jupytext/jupytext/main/packages/labextension/jupytext_commands.png)
+![](jupytext_commands.png)
 
 ## Installation
 
