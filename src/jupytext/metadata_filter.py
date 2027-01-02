@@ -246,11 +246,27 @@ def restore_filtered_metadata(filtered_metadata, unfiltered_metadata, user_filte
     """Update the filtered metadata with the part of the unfiltered one that matches the filter"""
     filtered_unfiltered_metadata = filter_metadata(unfiltered_metadata, user_filter, default_filter)
 
+    return _restore_filtered_metadata(filtered_metadata, unfiltered_metadata, filtered_unfiltered_metadata, root=True)
+
+
+def _restore_filtered_metadata(filtered_metadata, unfiltered_metadata, filtered_unfiltered_metadata, root=False):
     metadata = copy(filtered_metadata)
-    for key in unfiltered_metadata:
+    for key, value in unfiltered_metadata.items():
         if key not in filtered_unfiltered_metadata:
             # We don't want to restore the line_to_next_cell metadata from the ipynb file, see #761
-            if key not in _JUPYTEXT_CELL_METADATA:
-                metadata[key] = unfiltered_metadata[key]
+            if not root or key not in _JUPYTEXT_CELL_METADATA:
+                metadata[key] = value
+        elif (
+            isinstance(value, dict)
+            and isinstance(filtered_unfiltered_metadata[key], dict)
+            and filtered_unfiltered_metadata[key] is not value
+        ):
+            # A dotted filter may omit only some of the children. Restore those
+            # children without restoring visible keys deleted in the text file.
+            if key in metadata and not isinstance(metadata[key], dict):
+                continue  # The text file replaced the dictionary with another value.
+            restored = _restore_filtered_metadata(metadata.get(key, {}), value, filtered_unfiltered_metadata[key])
+            if restored or key in metadata:
+                metadata[key] = restored
 
     return metadata
