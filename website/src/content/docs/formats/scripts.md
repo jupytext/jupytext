@@ -10,7 +10,7 @@ sidebar:
 The `percent` format is a representation of Jupyter notebooks as scripts, in which all cells are explicitly delimited with a commented double percent sign `# %%`. The `percent` format is currently available for these [languages](https://github.com/jupytext/jupytext/blob/main/src/jupytext/languages.py).
 
 The format was introduced by Spyder in 2013, and is now supported by many editors, including
-- [Spyder IDE](https://docs.spyder-ide.org/editor.html#defining-code-cells),
+- [Spyder IDE](https://docs.spyder-ide.org/current/panes/editor.html#code-cells),
 - [Hydrogen](https://nteract.gitbooks.io/hydrogen/docs/Usage/NotebookFiles.html#notebook-export), a package for Atom,
 - [VS
   Code](https://code.visualstudio.com/docs/python/jupyter-support-py#_jupyter-code-cells),
