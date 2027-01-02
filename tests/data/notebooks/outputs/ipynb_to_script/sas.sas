@@ -18,7 +18,7 @@ quit;
 
 %put &name;
 
-/* +
+/* + */
 /* Note when defining macros "%macro" cannot be the first line of text in the cell */
 %macro test;
     data temp;

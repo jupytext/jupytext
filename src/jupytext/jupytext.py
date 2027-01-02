@@ -11,6 +11,7 @@ from nbformat.v4.nbbase import NotebookNode, new_code_cell, new_notebook
 from nbformat.v4.rwbase import NotebookReader, NotebookWriter
 
 from .cell_metadata import _IGNORE_CELL_METADATA
+from .cell_reader import light_cell_markers
 from .config import get_formats_from_notebook_and_config, load_jupytext_config
 from .formats import (
     _VALID_FORMAT_OPTIONS,
@@ -83,6 +84,13 @@ class TextNotebookConverter(NotebookReader, NotebookWriter):
         # of the notebook might not store the format options when notebook_metadata_filter="-all"
         if read and self.config is not None:
             self.config.set_default_format_options(self.fmt, read=read)
+
+        # Older light scripts may have a closing delimiter in the marker setting.
+        # Retain it when reading legacy files, but keep the YAML comment valid on write.
+        if self.implementation.format_name == "light" and self.implementation.header_suffix and "cell_markers" in self.fmt:
+            markers = light_cell_markers(self.fmt["cell_markers"], self.implementation.header_suffix)
+            if not read or metadata.get("jupytext", {}).get("cell_markers") == markers:
+                self.fmt["cell_markers"] = markers
 
         # We save the format options in the notebook metadata
         for opt in _VALID_FORMAT_OPTIONS:
