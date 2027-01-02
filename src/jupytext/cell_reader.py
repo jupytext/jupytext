@@ -603,6 +603,25 @@ class RScriptCellReader(ScriptCellReader):
         return len(lines), len(lines), False
 
 
+def light_cell_markers(markers, suffix):
+    """Keep comment delimiters out of light markers and their YAML setting."""
+    if not suffix or suffix not in markers or "," not in markers:
+        return markers
+    parts = [m.strip().removesuffix(suffix).rstrip() for m in markers.split(",", 1)]
+    if not all(parts) or any(suffix in m for m in parts):
+        return "+,-"
+    return ",".join(parts)
+
+
+def light_end_marker_re(comment, marker, suffix="", *, custom=False, allow_unclosed=False):
+    """Match the literal end marker used by both the light reader and writer."""
+    space = r"\s*" if custom or suffix else " "
+    closing = rf"\s*{re.escape(suffix)}" if suffix else ""
+    if allow_unclosed and closing:
+        closing = rf"(?:{closing})?"
+    return re.compile(rf"^{re.escape(comment)}{space}{re.escape(marker)}{closing}\s*$")
+
+
 class LightScriptCellReader(ScriptCellReader):
     """Read notebook cells from plain Python or Julia files. Cells
     are identified by line breaks, unless they start with an
@@ -615,36 +634,72 @@ class LightScriptCellReader(ScriptCellReader):
     def __init__(self, fmt=None, default_language=None):
         super().__init__(fmt, default_language)
         self.ext = self.ext or ".py"
-        self.cell_id_to_title = (fmt or {}).get("cell_id_to_title", False)
+        fmt = fmt or {}
+        self.cell_id_to_title = fmt.get("cell_id_to_title", False)
         script = _SCRIPT_EXTENSIONS[self.ext]
         self.default_language = default_language or script["language"]
         self.comment = script["comment"]
         self.comment_suffix = script.get("comment_suffix", "")
         self.ignore_end_marker = True
         self.explicit_end_marker_required = False
-        if fmt and fmt.get("format_name", "light") == "light" and "cell_markers" in fmt and fmt["cell_markers"] != "+,-":
-            self.cell_marker_start, self.cell_marker_end = fmt["cell_markers"].split(",", 1)
-            self.start_code_re = re.compile(
-                "^" + re.escape(self.comment) + r"\s*" + re.escape(self.cell_marker_start) + r"(.*)$"
+        self.marker_suffix = ""
+        self.light_format = fmt.get("format_name", "light") == "light"
+        configured = fmt.get("cell_markers", "+,-") if self.light_format else "+,-"
+        markers = light_cell_markers(configured, self.comment_suffix)
+        self.legacy_markers = configured if markers != configured else None
+        if markers != "+,-":
+            self.cell_marker_start, self.cell_marker_end = markers.split(",", 1)
+            self.end_code_re = light_end_marker_re(
+                self.comment, self.cell_marker_end, self.comment_suffix, custom=True, allow_unclosed=True
             )
-            self.end_code_re = re.compile("^" + re.escape(self.comment) + r"\s*" + re.escape(self.cell_marker_end) + r"\s*$")
-        else:
-            self.start_code_re = re.compile("^" + re.escape(self.comment) + r"\s*\+(.*)$")
+        self.start_code_re = self._start_marker_re(self.cell_marker_start or "+")
+
+    def _start_marker_re(self, marker):
+        return re.compile(rf"^{re.escape(self.comment)}\s*{re.escape(marker)}(.*)$")
+
+    def read(self, lines):
+        if self.legacy_markers:
+            # The old writer appended metadata *after* the configured start, e.g. /* +*/ tags=["a"].
+            start, end = self.legacy_markers.split(",", 1)
+            legacy_start = self._start_marker_re(start)
+            match = legacy_start.match(lines[0])
+            if match and not match.group(1).rstrip().endswith(self.comment_suffix) and self._has_legacy_end(lines, end):
+                self.start_code_re = legacy_start
+                self.cell_marker_start, self.cell_marker_end = start, end
+        return super().read(lines)
+
+    def _has_legacy_end(self, lines, end):
+        # With no YAML header a bare start can match both styles. Prefer a complete closed pair.
+        legacy = light_end_marker_re(self.comment, end, custom=True)
+        if not self.start_code_re.match(lines[0]) or not lines[0].rstrip().endswith(self.comment_suffix):
+            return True
+        closed = light_end_marker_re(self.comment, self.cell_marker_end or "-", self.comment_suffix)
+        found = False
+        for i, line in enumerate(lines):
+            if not i:
+                continue
+            if closed.match(line):
+                return False
+            if self.start_code_re.match(line):
+                break
+            if legacy.match(line):
+                found = True
+        return found
 
     def metadata_and_language_from_option_line(self, line):
-        if self.start_code_re.match(line):
-            # Remove the OCAML suffix
+        if match := self.start_code_re.match(line):
+            options = match.group(1)
             if self.comment_suffix:
-                if line.endswith(" " + self.comment_suffix):
-                    line = line[: -len(" " + self.comment_suffix)]
-                elif line.endswith(self.comment_suffix):
-                    line = line[: -len(self.comment_suffix)]
+                options = options.rstrip() if self.light_format else options
+                if options.endswith(self.comment_suffix):
+                    options = options.removesuffix(self.comment_suffix)
+                    if self.light_format:
+                        self.marker_suffix = self.comment_suffix
 
             # We want to parse inner most regions as cells.
             # Thus, if we find another region start before the end for this region,
             # we will have ignore the metadata that we found here, and move on to the next cell.
-            groups = self.start_code_re.match(line).groups()
-            self.language, self.metadata = self.options_to_metadata(groups[0])
+            self.language, self.metadata = self.options_to_metadata(options)
             self.ignore_end_marker = False
             if self.cell_marker_start:
                 self.explicit_end_marker_required = True
@@ -704,9 +759,14 @@ class LightScriptCellReader(ScriptCellReader):
 
         if self.metadata is None:
             self.end_code_re = None
-        elif not self.cell_marker_end:
-            end_of_cell = self.metadata.get("endofcell", "-")
-            self.end_code_re = re.compile("^" + re.escape(self.comment) + " " + re.escape(end_of_cell) + r"\s*$")
+        elif not self.cell_marker_end or self.comment_suffix:
+            # Only a closed start consumes a closed end. Legacy custom regions used the configured end verbatim.
+            marker = self.cell_marker_end or "-"
+            if not self.cell_marker_end or self.marker_suffix:
+                override = self.metadata.get("endofcell", marker)
+                if not self.comment_suffix or isinstance(override, str):
+                    marker = override
+            self.end_code_re = light_end_marker_re(self.comment, marker, self.marker_suffix, custom=bool(self.cell_marker_end))
 
         return self.find_region_end(lines)
 
@@ -741,6 +801,9 @@ class LightScriptCellReader(ScriptCellReader):
                     and (self.cell_marker_start or i == 0 or _BLANK_LINE.match(lines[i - 1]))
                 )
             ):
+                # A collision can extend a custom end so it also looks like a start.
+                if self.marker_suffix and self.end_code_re.match(line):
+                    return i, i + 1, True
                 if self.explicit_end_marker_required:
                     # Metadata here was conditioned on finding an explicit end marker
                     # before the next start marker. So we dismiss it.

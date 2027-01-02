@@ -12,7 +12,13 @@ from .cell_metadata import (
     metadata_to_rmd_options,
     metadata_to_text,
 )
-from .cell_reader import LightScriptCellReader, MarkdownCellReader, RMarkdownCellReader
+from .cell_reader import (
+    LightScriptCellReader,
+    MarkdownCellReader,
+    RMarkdownCellReader,
+    light_cell_markers,
+    light_end_marker_re,
+)
 from .doxygen import markdown_to_doxygen
 from .languages import (
     _NO_EMPTY_COMMENT_LANGUAGES,
@@ -299,16 +305,15 @@ class RMarkdownCellExporter(MarkdownCellExporter):
         return lines
 
 
-def endofcell_marker(source, comment):
-    """Issues #31 #38:  does the cell contain a blank line? In that case
-    we add an end-of-cell marker"""
-    endofcell = "-"
-    while True:
-        endofcell_re = re.compile(rf"^{re.escape(comment)}( )" + endofcell + r"\s*$")
-        if list(filter(endofcell_re.match, source)):
-            endofcell = endofcell + "-"
-        else:
-            return endofcell
+def endofcell_marker(source, comment, suffix="", custom=None):
+    """Choose a closing marker that does not occur in the cell source."""
+    marker = custom or "-"
+    if custom and not suffix:
+        return marker
+    # Avoid collisions with either syntax when a headerless file is read with legacy settings.
+    while any(map(light_end_marker_re(comment, marker, suffix, allow_unclosed=True).match, source)):
+        marker += "-"
+    return marker
 
 
 class LightScriptCellExporter(BaseCellExporter):
@@ -316,6 +321,7 @@ class LightScriptCellExporter(BaseCellExporter):
 
     default_comment_magics = True
     use_cell_markers = True
+    has_default_end_marker = False
     cell_marker_start = None
     cell_marker_end = None
 
@@ -328,8 +334,10 @@ class LightScriptCellExporter(BaseCellExporter):
                         self.fmt.pop("cell_markers")
                     )
                 )
-            elif self.fmt["cell_markers"] != "+,-":
-                self.cell_marker_start, self.cell_marker_end = self.fmt["cell_markers"].split(",", 1)
+            else:
+                markers = light_cell_markers(self.fmt["cell_markers"], self.comment_suffix)
+                if markers != "+,-":
+                    self.cell_marker_start, self.cell_marker_end = markers.split(",", 1)
         for key in ["endofcell"]:
             if key in self.unfiltered_metadata:
                 self.metadata[key] = self.unfiltered_metadata[key]
@@ -369,29 +377,37 @@ class LightScriptCellExporter(BaseCellExporter):
         if (
             active and comment_questions and need_explicit_marker(self.source, self.language, self.comment_magics)
         ) or self.explicit_start_marker(source):
-            self.metadata["endofcell"] = self.cell_marker_end or endofcell_marker(source, self.comment)
+            self.metadata["endofcell"] = endofcell_marker(source, self.comment, self.comment_suffix, self.cell_marker_end)
 
         if not (self.metadata or self.cell_id) or not self.use_cell_markers:
             return source
 
-        lines = []
         endofcell = self.metadata["endofcell"]
-        if (endofcell == "-" or self.cell_marker_end) and not explicit_markdown:
+        self.has_default_end_marker = endofcell == "-"
+        if endofcell == (self.cell_marker_end or "-") and not explicit_markdown:
             del self.metadata["endofcell"]
 
-        cell_start = [self.comment, self.cell_marker_start or "+"]
+        cell_start = [self.cell_marker_start or "+"]
         if explicit_markdown and not self.cell_marker_end and not self.cell_metadata_json:
             # Generated end markers contain only hyphens, so they need no JSON escaping.
             self.metadata.pop("endofcell")
             options = metadata_to_double_percent_options(self.metadata, False, self.cell_id) + f' endofcell="{endofcell}"'
+        elif self.comment_suffix:
+            options = metadata_to_double_percent_options(self.metadata.copy(), self.cell_metadata_json, self.cell_id)
+            title = self.metadata.get("title")
+            if (
+                self.comment_suffix in options
+                or self.comment in options
+                or (isinstance(title, str) and re.search(r"^%|[=\[{\r\n]", title))
+            ):
+                # Quote ambiguous titles too, so JSON escaping protects delimiters and the endofcell option.
+                options = metadata_to_text(self.cell_id or "", self.metadata, self.cell_metadata_json).replace("*", r"\u002a")
         else:
             options = metadata_to_double_percent_options(self.metadata, self.cell_metadata_json, self.cell_id)
         if options:
             cell_start.append(options)
-        lines.append(" ".join(cell_start))
-        lines.extend(source)
-        lines.append(self.comment + f" {endofcell}")
-        return lines
+        start, end = comment_lines([" ".join(cell_start), endofcell], self.comment, self.comment_suffix)
+        return [start, *source, end]
 
     def explicit_start_marker(self, source):
         """Does the python representation of this cell requires an explicit
@@ -400,20 +416,17 @@ class LightScriptCellExporter(BaseCellExporter):
             return False
         if self.metadata or self.cell_id:
             return True
-        if self.cell_marker_start:
-            start_code_re = re.compile(
-                "^" + re.escape(self.comment) + r"\s*" + re.escape(self.cell_marker_start) + r"\s*(.*)$"
-            )
-            end_code_re = re.compile("^" + re.escape(self.comment) + r"\s*" + re.escape(self.cell_marker_end) + r"\s*$")
-            if start_code_re.match(source[0]) or end_code_re.match(source[0]):
+        if self.comment_suffix and len(source) > 1 and not source[-1].strip():
+            return True
+        reader = LightScriptCellReader(self.fmt)
+        if reader.cell_marker_start:
+            if reader.start_code_re.match(source[0]):
                 return False
+            if reader.end_code_re.match(source[0]):
+                # A standalone folding marker is literal code. A longer cell may still need wrapping.
+                return bool(self.comment_suffix) and reader.read(source)[1] < len(source)
 
-        if all([line.startswith(self.comment) for line in self.source]):
-            return True
-        if LightScriptCellReader(self.fmt).read(source)[1] < len(source):
-            return True
-
-        return False
+        return all(line.startswith(self.comment) for line in self.source) or reader.read(source)[1] < len(source)
 
     def remove_eoc_marker(self, text, next_text):
         """Remove end of cell marker when next cell has an explicit start marker"""
@@ -422,7 +435,12 @@ class LightScriptCellExporter(BaseCellExporter):
         if self.cell_marker_start or (self.no_empty_comment and getattr(self, "explicit_markdown", False)):
             return text
 
-        if self.is_code() and text[-1] == self.comment + " -":
+        if self.comment_suffix and self.use_cell_markers:
+            # Only trim generated block markers. Keep trailing blank source lines separate from the next cell.
+            trim_default = self.has_default_end_marker and (not next_text or bool(text[-2].strip()))
+        else:
+            trim_default = self.is_code() and text[-1] == self.comment + " -"
+        if trim_default:
             # remove end of cell marker when redundant with next explicit marker
             if not next_text or next_text[0].startswith(self.comment + " +"):
                 text = text[:-1]
