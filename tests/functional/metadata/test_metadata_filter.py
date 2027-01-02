@@ -1,12 +1,14 @@
+import os
 from copy import deepcopy
 
+import nbformat
 import pytest
 from nbformat.v4.nbbase import new_code_cell, new_notebook
 
 from jupytext import reads, writes
 from jupytext.cli import jupytext as jupytext_cli
 from jupytext.compare import compare, compare_notebooks
-from jupytext.metadata_filter import filter_metadata, metadata_filter_as_dict
+from jupytext.metadata_filter import filter_metadata, metadata_filter_as_dict, restore_filtered_metadata
 
 
 def to_dict(keys):
@@ -203,3 +205,66 @@ nbhosting:
         del ref_metadata["jupytext"]["text_representation"]
         del nb2.metadata["jupytext"]["text_representation"]
         compare(nb2.metadata, ref_metadata)
+
+
+@pytest.mark.parametrize("metadata_filter", ["all,-project.private", "project.public,-all"])
+def test_sync_restores_filtered_nested_metadata(tmp_path, metadata_filter):
+    notebook_path = tmp_path / "notebook.ipynb"
+    script_path = tmp_path / "notebook.py"
+    project = {"public": {"value": "shared", "remove": True}, "private": "keep-local"}
+    nb = new_notebook(
+        cells=[new_code_cell("1 + 1", metadata={"project": deepcopy(project)})],
+        metadata={
+            "project": deepcopy(project),
+            "jupytext": {
+                "formats": "ipynb,py:percent",
+                "notebook_metadata_filter": metadata_filter + ",jupytext",
+                "cell_metadata_filter": metadata_filter,
+            },
+        },
+    )
+    nbformat.write(nb, notebook_path)
+    jupytext_cli(["--sync", str(notebook_path)])
+    script = script_path.read_text()
+    assert "keep-local" not in script
+    assert "shared" in script
+    script_path.write_text(script.replace("shared", "edited"))
+    # Make the edited representation unambiguously newer on all filesystems.
+    newer = notebook_path.stat().st_mtime + 2
+    os.utime(script_path, (newer, newer))
+    jupytext_cli(["--sync", str(script_path)])
+    restored = nbformat.read(notebook_path, as_version=4)
+    expected = {"public": {"value": "edited", "remove": True}, "private": "keep-local"}
+    assert restored.metadata["project"] == expected
+    assert restored.cells[0].metadata["project"] == expected
+    assert "keep-local" not in script_path.read_text()
+
+
+@pytest.mark.parametrize(
+    "source, expected",
+    [
+        ({"project": {"public": "edited"}}, {"project": {"public": "edited", "hidden": "local"}}),
+        ({"project": {}}, {"project": {"hidden": "local"}}),
+        ({}, {"project": {"hidden": "local"}}),
+        ({"project": "replacement"}, {"project": "replacement"}),
+    ],
+)
+def test_restore_nested_metadata_respects_visible_edits(source, expected):
+    old = {"project": {"public": "old", "removed": 4, "hidden": "local"}}
+    original_source = deepcopy(source)
+    original_old = deepcopy(old)
+    assert restore_filtered_metadata(source, old, "all,-project.hidden", "") == expected
+    assert source == original_source
+    assert old == original_old
+
+
+def test_restore_deeply_filtered_nested_metadata():
+    old = {"project": {"settings": {"public": 1, "hidden": 2}, "remove": 3}}
+    source = {"project": {"settings": {"public": 10}}}
+    assert restore_filtered_metadata(source, old, "all,-project.settings.hidden", "") == {
+        "project": {"settings": {"public": 10, "hidden": 2}}
+    }
+
+
+def test_restore_does_not_resurrect_removed_visible_dictionary():
+    assert restore_filtered_metadata({}, {"project": {"visible": 1}}, "all", "") == {}
